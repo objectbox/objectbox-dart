@@ -38,3 +38,7 @@ Based on that, ObjectBox packages
 - may require the latest, but **should require the lowest version of the Dart and Flutter SDK
   required by dependencies** and
 - to simplify testing, **all packages should require the same SDK versions**.
+
+Note: the FlatBuffers Dart implementation is not a dependency, but copied into the `objectbox`
+package. To update it, see the [README](../objectbox/lib/src/flatbuffers/README.md) of
+`objectbox/lib/src/flatbuffers`.

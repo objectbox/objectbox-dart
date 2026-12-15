@@ -15,5 +15,5 @@ dart pub global run coverage:format_coverage \
   --report-on=../objectbox/lib
 # Exclude some files that can't be tested.
 # The pattern must be specified to match the absolute path of each source file.
-lcov --remove coverage/lcov.info '*/lib/src/native/admin.dart' '*/lib/src/native/bindings/objectbox_c.dart' '*/lib/src/native/bindings/bindings.dart' '*/lib/src/modelinfo/*' -o coverage/lcov.info
+lcov --remove coverage/lcov.info '*/lib/src/native/admin.dart' '*/lib/src/native/bindings/objectbox_c.dart' '*/lib/src/native/bindings/bindings.dart' '*/lib/src/modelinfo/*' '*/lib/src/flatbuffers/*' -o coverage/lcov.info
 genhtml coverage/lcov.info -o coverage/html || true

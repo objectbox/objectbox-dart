@@ -7,7 +7,7 @@ import 'package:analyzer/dart/element/nullability_suffix.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:build/build.dart';
 import 'package:collection/collection.dart';
-import 'package:objectbox/internal.dart';
+import 'package:objectbox/internal.dart' hide Builder;
 import 'package:objectbox/objectbox.dart';
 import 'package:source_gen/source_gen.dart';
 

@@ -12,8 +12,6 @@ environment:
 
 dependencies:
   collection: ^1.19.1
-  # take care updating flatbuffers - keep aligned with other bindings
-  flat_buffers: 25.9.23
   ffi: ^2.2.0
   # Allow 1.18.0 because lowest supported Flutter 3.44 has it pinned
   # https://dart.dev/go/sdk-version-pinning

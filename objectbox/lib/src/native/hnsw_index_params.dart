@@ -1,9 +1,9 @@
 import 'dart:typed_data';
 
-import 'package:flat_buffers/flat_buffers.dart' as fb;
 import 'package:meta/meta.dart';
 
 import '../annotations.dart';
+import '../flatbuffers/flat_buffers.dart' as fb;
 import '../modelinfo/model_hnsw_params.dart';
 import 'bindings/objectbox_c.dart';
 
