@@ -83,6 +83,12 @@ jobs:
         run: |
           ../tool/pub.sh get
           ../tool/pub.sh run test --concurrency=1
+      # objectbox-c's download.sh (via install.sh) extracts with unzip, which is no longer included
+      # with Git for Windows. https://github.com/git-for-windows/git/issues/6585
+      # Remove once the script is updated.
+      - name: Install unzip
+        if: runner.os == 'Windows'
+        run: choco install unzip --version 6.0.0.20250209 -y --no-progress
       - name: Install ObjectBox C library
         working-directory: objectbox_test
         # Use Sync-enabled library to at least partially run sync_test.dart
