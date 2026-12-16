@@ -10,4 +10,6 @@ This is a checklist on how to add support for a new ObjectBox property type:
 - Update detection in `generator/lib/src/entity_resolver.dart`.
 - Update code generator in `generator/lib/src/code_chunks.dart`.
   - May have to add new FlatBuffers reader in `objectbox/lib/src/native/bindings/flatbuffers_readers.dart`.
+  - If generated code uses another type of the copied FlatBuffers implementation (e.g. a reader),
+    add it to the `show` list of its export in `objectbox/lib/internal.dart`.
 - Add put/get and query tests as needed to `objectbox_test`.

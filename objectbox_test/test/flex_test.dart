@@ -52,6 +52,20 @@ void main() {
       expect(read.flexExplicit, isNull);
     });
 
+    test('put and get with many entries', () {
+      // Put enough data to exceed the default 2048 byte length of the
+      // FlexBuffers Builder buffer.
+      final largeMap = <String, Object>{};
+      for (var i = 0; i < 50; i++) {
+        largeMap['key$i'] = '00112233-4455-6677-8899-ccddeeffaabb$i';
+      }
+      final entity = FlexMapEntity(flexDynamic: largeMap);
+      final id = box.put(entity);
+
+      final read = box.get(id)!;
+      expect(read.flexDynamic, equals(largeMap));
+    });
+
     test('put and get map with various value types', () {
       final testMap = {
         'string': 'hello',

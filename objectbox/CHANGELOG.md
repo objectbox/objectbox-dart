@@ -2,9 +2,11 @@
 
 **To upgrade to this major release** run `flutter pub upgrade objectbox --major-versions` (or for Dart Native apps `dart pub upgrade objectbox --major-versions`).
 
+Due to breaking changes affecting generated code, **after updating make sure to run the code generator again** using `dart run build_runner build`.
+
 * The Flutter packages (`objectbox_flutter_libs` and `objectbox_sync_flutter_libs`) require at least Dart SDK 3.12 or Flutter SDK 3.44.
   * Requires at least Android 7.0 (API 24).
-  * Remove `loadObjectBoxLibraryAndroidCompat` for Android 6. This method is used in `objectbox.g.dart`. So **after updating make sure to run the code generator again** using `dart run build_runner build`.
+  * Remove `loadObjectBoxLibraryAndroidCompat` for Android 6, which was used in `objectbox.g.dart`.
   * Requires at least macOS 12.
 * The `objectbox` package requires at least Dart SDK 3.7.
 * Update ObjectBox database for Flutter Linux/Windows, Dart Native apps to [6.0.0-rc-2026-11-13](https://github.com/objectbox/objectbox-c/releases/tag/v6.0.0-rc).
@@ -66,6 +68,8 @@
 * Add static `Store.logLevel` to change (or get) the runtime log level of ObjectBox internals, e.g. to debug issues.
 * Add `VectorDistances` utility to calculate the distance of two vectors (like a vector search would) and to convert a distance (e.g. a query score) to a relevance score with a fixed range from 0.0 to 1.0.
 * The `install.sh` script no longer asks to install the database library in a global directory.
+* Flex properties: putting a large map or list that exceeds the default buffer size of 2048 bytes no longer fails. [#786](https://github.com/objectbox/objectbox-dart/issues/786)
+* The `objectbox` package, including `objectbox.g.dart`, no longer uses the `flat_buffers` package. It uses an internal copy instead.
 * **Changed from previous preview releases**:
   * `objectbox_sync_flutter_libs` no longer prevents R8 from minifying an Android app build ("ERROR: Missing classes detected while running R8."). 
 

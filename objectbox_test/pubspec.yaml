@@ -14,7 +14,6 @@ dev_dependencies:
   collection: any # via objectbox
   build_runner: ^2.15.0 # 2.15.1 requires Dart 3.8, but still testing with 3.7
   ffi: ^2.2.0
-  flat_buffers: any # via objectbox
   lints: '>=5.1.1 <7.0.0' # 6.0.0 requires Dart 3.8, but still testing with 3.7
   objectbox_generator: any
   test: ^1.31.0 # 1.31.1 requires Dart 3.10, but still testing with 3.7

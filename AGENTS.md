@@ -159,12 +159,20 @@ See the [related dev doc](dev-doc/updating-c-library.md). Key steps:
    `--skip-download`.
 2. Update version in `objectbox/lib/src/native/bindings/bindings.dart`
 
+## FlatBuffers Dart Implementation
+
+The FlatBuffers Dart implementation is not a dependency, but copied into
+`objectbox/lib/src/flatbuffers/` (do not modify these files). The types generated code uses are
+exported from `objectbox/lib/internal.dart` with a `show` list. To update, check out the desired
+tag in `../flatbuffers` and run `./tool/update-flatbuffers.sh`. See the
+[README](objectbox/lib/src/flatbuffers/README.md) of that directory.
+
 ## FlatBuffers Tables of the C API
 
 Some C API functions take or return a FlatBuffers table whose schema is internal to the ObjectBox
 database (not part of the public C API), e.g. the `HnswParams` table for the late init of an HNSW
 index (`objectbox/src/flatbuffers-idl/hnsw-params.fbs` in the core repository). The Dart code
-builds and reads such tables by hand with the `flat_buffers` package, see
+builds and reads such tables by hand with the copied FlatBuffers implementation, see
 `objectbox/lib/src/native/hnsw_index_params.dart`. When the schema changes, update the field
 indices and types there and the round-trip tests.
 
