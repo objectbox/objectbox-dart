@@ -21,17 +21,17 @@ for the binding update script (see below) and
 for Flutter (`flutter_libs` and `sync_flutter_libs` plugins) on Linux and Windows:
 
 ```bash
-./tool/set-c-version.sh 6.0.0-rc
+./tool/set-c-version.sh 6.0.0-rc2
 ```
 
 ```text
-* Update ObjectBox database for Flutter Linux/Windows, Dart Native apps to [6.0.0-rc-2026-11-13](https://github.com/objectbox/objectbox-c/releases/tag/v6.0.0-rc).
+* Update ObjectBox database for Flutter Linux/Windows, Dart Native apps to [6.0.0-rc2-2026-12-20](https://github.com/objectbox/objectbox-c/releases/tag/v6.0.0-rc2).
 ```
 
 ```text
-Update C library [6.0.0-beta2 -> 6.0.0-rc]
+Update C library [6.0.0-rc -> 6.0.0-rc2]
 
-Includes database version 6.0.0-rc-2026-11-13
+Includes database version 6.0.0-rc2-2026-12-20
 ```
 
 ### Android

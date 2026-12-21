@@ -9,7 +9,7 @@ Due to breaking changes affecting generated code, **after updating make sure to 
   * Remove `loadObjectBoxLibraryAndroidCompat` for Android 6, which was used in `objectbox.g.dart`.
   * Requires at least macOS 12.
 * The `objectbox` package requires at least Dart SDK 3.7.
-* Update ObjectBox database for Flutter Linux/Windows, Dart Native apps to [6.0.0-rc-2026-11-13](https://github.com/objectbox/objectbox-c/releases/tag/v6.0.0-rc).
+* Update ObjectBox database for Flutter Linux/Windows, Dart Native apps to [6.0.0-rc2-2026-12-20](https://github.com/objectbox/objectbox-c/releases/tag/v6.0.0-rc2).
 * Update ObjectBox database for Flutter Android apps to `6.0.0-rc-2026-11-13`.  
   If your project is [using Admin](https://docs.objectbox.io/data-browser#admin-for-android), make sure to update to `io.objectbox:objectbox-android-db-admin:6.0.0-rc` in `android/app/build.gradle.kts` or `android/app/build.gradle`.
 * Update ObjectBox database for Flutter iOS/macOS apps:

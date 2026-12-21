@@ -98,7 +98,7 @@ ObjectBoxC? _tryObjectBoxLibFile() {
 // libraries.
 // Library                              | C API | Database
 // -------------------------------------|-------|----------------------
-// C library 6.0.0-rc                   | 6.0.0 | 6.0.0-rc-2026-11-13
+// C library 6.0.0-rc2                  | 6.0.0 | 6.0.0-rc2-2026-12-20
 // objectbox-android 6.0.0-rc           | 6.0.0 | 6.0.0-rc-2026-11-13
 // ObjectBox CocoaPod 6.0.0-rc          | 6.0.0 | 6.0.0-rc-2026-11-13
 // ObjectBox Swift Package 6.0.0-rc.2   | 6.0.0 | 6.0.0-rc2-2026-12-20
