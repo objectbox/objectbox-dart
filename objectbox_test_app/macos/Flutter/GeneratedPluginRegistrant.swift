@@ -5,10 +5,10 @@
 import FlutterMacOS
 import Foundation
 
-import objectbox_mesh_sync
 import objectbox_sync_flutter_libs
+import objectbox_mesh_sync
 
 func RegisterGeneratedPlugins(registry: FlutterPluginRegistry) {
-  ObjectboxMeshSyncPlugin.register(with: registry.registrar(forPlugin: "ObjectboxMeshSyncPlugin"))
   ObjectboxSyncFlutterLibsPlugin.register(with: registry.registrar(forPlugin: "ObjectboxSyncFlutterLibsPlugin"))
+  ObjectboxMeshSyncPlugin.register(with: registry.registrar(forPlugin: "ObjectboxMeshSyncPlugin"))
 }
