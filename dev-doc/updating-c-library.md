@@ -129,5 +129,5 @@ Then manually:
 - Commit as
 
 ```text
-Update C API [5.3.1 -> 5.3.2]
+Update C API (headers from C release 6.0.0-rc2)
 ```

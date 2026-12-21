@@ -106,6 +106,8 @@ var _obxCminMajor = 6;
 var _obxCminMinor = 0;
 var _obxCminPatch = 0;
 // Require minimum database version guaranteeing actual C API availability.
+// Not using any APIs added with 6.0.0-rc2, yet. So require 6.0.0-rc-2026-11-13
+// as the CocoaPod won't receive an update to a later version.
 var _obxDatabaseMinVersion = "6.0.0-rc-2026-11-13";
 
 bool _isSupportedVersion(ObjectBoxC obxc) {
