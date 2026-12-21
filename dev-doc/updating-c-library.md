@@ -79,8 +79,10 @@ For the Flutter plugins on iOS/macOS.
 
 [View CocoaPod releases](https://github.com/objectbox/objectbox-swift/releases)
 
+Pass the Swift Package version tag and the commit it points to:
+
 ```bash
-./tool/set-swift-version.sh 6.0.0-rc.2
+./tool/set-swift-version.sh 6.0.0-rc.2 8c87a178b847bc2b076528483afc59d5167f1934
 ```
 
 ```text
