@@ -21,7 +21,7 @@ let package = Package(
         // trait.
         .package(
             url: "https://github.com/objectbox/objectbox-swift-spm.git",
-            revision: "d2ef3d68c85dfb62e407c5a06f18395e93ac109f")  // 6.0.0-rc
+            revision: "8c87a178b847bc2b076528483afc59d5167f1934")  // 6.0.0-rc.2
     ],
     targets: [
         .target(

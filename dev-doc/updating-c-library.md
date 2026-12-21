@@ -80,18 +80,17 @@ For the Flutter plugins on iOS/macOS.
 [View CocoaPod releases](https://github.com/objectbox/objectbox-swift/releases)
 
 ```bash
-./tool/set-swift-version.sh 6.0.0-rc
+./tool/set-swift-version.sh 6.0.0-rc.2
 ```
 
 ```text
-* Update ObjectBox database for Flutter iOS/macOS apps to `6.0.0-rc-2026-11-13`.
-  For existing projects still using CocoaPods, run `pod repo update` and `pod update ObjectBox` in the `ios` or `macos` directories.
+* Update ObjectBox database for Flutter iOS/macOS apps using Swift Package Manager to `6.0.0-rc2-2026-12-20`.
 ```
 
 ```text
-Update ObjectBox Swift Package, CocoaPod [5.3.0 -> 6.0.0-rc]
+Update ObjectBox Swift Package [6.0.0-rc -> 6.0.0-rc.2]
 
-Includes C API 6.0.0 and database 6.0.0-rc-2026-11-13
+Includes C API 6.0.0 and database 6.0.0-rc2-2026-12-20
 ```
 
 Note: the embedded C API and ObjectBox version can be looked up 

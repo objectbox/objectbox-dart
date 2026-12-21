@@ -17,8 +17,8 @@ let package = Package(
     ],
     dependencies: [
         .package(name: "FlutterFramework", path: "../FlutterFramework"),
-        // Pinned to the commit of tag 6.0.0-rc (new versions might contain breaking C API changes, so it is
-        // pinned at all). Pinned by revision rather than exact version: with the MeshSync trait, the package depends
+        // Pin to exact version as new versions might contain breaking C API changes.
+        // Pinned by revision rather than version: with the MeshSync trait, the package depends
         // on Google's nearby package, which has no version tags and is pinned by revision. SwiftPM does not allow a
         // version-based dependency to depend on a revision-based one ("required using a stable-version but depends
         // on an unstable-version package"). The objectbox_sync_flutter_libs plugin uses the same requirement, as
@@ -31,7 +31,7 @@ let package = Package(
         // Flutter lists plugins sorted by name.
         .package(
             url: "https://github.com/objectbox/objectbox-swift-spm.git",
-            revision: "d2ef3d68c85dfb62e407c5a06f18395e93ac109f",  // 6.0.0-rc
+            revision: "8c87a178b847bc2b076528483afc59d5167f1934",  // 6.0.0-rc.2
             traits: ["MeshSync"])
     ],
     targets: [

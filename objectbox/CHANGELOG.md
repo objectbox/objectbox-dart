@@ -12,8 +12,9 @@ Due to breaking changes affecting generated code, **after updating make sure to 
 * Update ObjectBox database for Flutter Linux/Windows, Dart Native apps to [6.0.0-rc-2026-11-13](https://github.com/objectbox/objectbox-c/releases/tag/v6.0.0-rc).
 * Update ObjectBox database for Flutter Android apps to `6.0.0-rc-2026-11-13`.  
   If your project is [using Admin](https://docs.objectbox.io/data-browser#admin-for-android), make sure to update to `io.objectbox:objectbox-android-db-admin:6.0.0-rc` in `android/app/build.gradle.kts` or `android/app/build.gradle`.
-* Update ObjectBox database for Flutter iOS/macOS apps to `6.0.0-rc-2026-11-13`.
-  For existing projects still using CocoaPods, run `pod repo update` and `pod update ObjectBox` in the `ios` or `macos` directories.
+* Update ObjectBox database for Flutter iOS/macOS apps:
+  * using Swift Package Manager to `6.0.0-rc2-2026-12-20`,
+  * using CocoaPods to `6.0.0-rc-2026-11-13` (run `pod repo update` and `pod update ObjectBox` in the `ios` or `macos` directories). To receive the latest database version, enable [Swift Package Manager support](https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers).
 * Flutter plugins: depend on new database-only Android artifacts (`objectbox-android-db`, `objectbox-sync-android-db`).
   * **Note: If your Flutter Android app is using Admin for debugging**, you may have to update your build script to exclude the new artifact name:
 
