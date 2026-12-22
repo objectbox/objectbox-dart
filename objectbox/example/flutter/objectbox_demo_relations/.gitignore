@@ -44,7 +44,10 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
+# Widget Preview related
+.widget_preview/
+
 # ObjectBox
-# Not checking in Swift Package Manager Package.resolved to avoid updating it 
+# Not checking in Swift Package Manager Package.resolved to avoid updating it
 # for every release and to always build with latest dependencies on CI.
 Package.resolved
