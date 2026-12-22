@@ -23,6 +23,7 @@ env:
   # Pick a concrete version instead of "latest" to avoid builds breaking due to changes in new SDKs.
   # NOTE: also update matrix configurations below!
   FLUTTER_VERSION_LATEST: 3.50.3 # Available versions: https://docs.flutter.dev/release/archive
+  FLUTTER_VERSION_LATEST_MACOS: 3.47.9 # Temporarily used by test-app-build on macOS
   FLUTTER_VERSION_LOWEST: 3.44.1 # Lowest supported Flutter SDK
   DART_VERSION: 3.14.4 # Available versions: https://dart.dev/get-dart/archive
 
@@ -160,6 +161,15 @@ jobs:
         flutter-version-var:
           - FLUTTER_VERSION_LATEST
           - FLUTTER_VERSION_LOWEST
+        # With Flutter SDK 3.50, Swift Package Manager of releases before Xcode 27.3 fails to
+        # resolve dependencies with traits. So until Xcode 27.3 is available, keep testing on
+        # Flutter SDK 3.47.
+        exclude:
+          - os: macos-26
+            flutter-version-var: FLUTTER_VERSION_LATEST
+        include:
+          - os: macos-26
+            flutter-version-var: FLUTTER_VERSION_LATEST_MACOS
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -173,11 +183,6 @@ jobs:
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
           add-job-summary: on-failure
-      - if: runner.os == 'macOS'
-        # Until Xcode 27.3 is available, downgrade to 26.3 to get Swift Package Manager version that
-        # can resolve dependencies with the mesh sync trait.
-        name: Select Xcode 26.3
-        run: sudo xcode-select --switch /Applications/Xcode_26.3.app
       - run: flutter doctor -v
       - name: Get dependencies and generate code
         working-directory: objectbox_test_app
