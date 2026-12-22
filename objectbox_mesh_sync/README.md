@@ -84,15 +84,18 @@ final mesh = await createMeshConfig(
 
 ## iOS and macOS
 
-On iOS and macOS, Mesh Sync requires the Swift Package Manager integration of
-Flutter (the default since Flutter 3.44) and Xcode 26.3 or newer: the Nearby
-transport is the `ObjectBoxMeshSync` add-on of the ObjectBox Swift Package,
-which this plugin enables via the package's `MeshSync` trait. With the CocoaPods
-integration (or older Xcode versions), the add-on is not part of the build and
-`createMeshConfig()` throws an `UnsupportedError`.
+> [!NOTE]
+> Xcode 27.3 or newer recommended. Xcode 26.3 or newer required.
+> 
+> Requires [Swift Package Manager support](https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers):
+> 
+> The Nearby transport is the `ObjectBoxMeshSync` add-on of the ObjectBox Swift 
+> Package, which this plugin enables via the package's `MeshSync` trait. With 
+> the CocoaPods integration (or older Xcode versions), the add-on is not part of
+> the build and `createMeshConfig()` throws an `UnsupportedError`.
 
-Apps using Mesh Sync must add to their `Info.plist` (in `ios/Runner` or
-`macos/Runner`):
+On iOS and macOS, apps using Mesh Sync must add to their `Info.plist` 
+(in `ios/Runner` or `macos/Runner`):
 
 - `NSLocalNetworkUsageDescription`: why the app uses the local network (Nearby
   discovers and connects to peers over Wi-Fi LAN).
