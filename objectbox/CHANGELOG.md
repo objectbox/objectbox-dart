@@ -1,37 +1,54 @@
 ## latest
 
-**To upgrade to this major release** run `flutter pub upgrade objectbox --major-versions` (or for Dart Native apps `dart pub upgrade objectbox --major-versions`).
+### Upgrade instructions
 
-Due to breaking changes affecting generated code, **after updating make sure to run the code generator again** using `dart run build_runner build`.
+**To upgrade to this major release**:
 
-* The Flutter packages (`objectbox_flutter_libs` and `objectbox_sync_flutter_libs`) require at least Dart SDK 3.12 or Flutter SDK 3.44.
-  * Requires at least Android 7.0 (API 24).
-  * Remove `loadObjectBoxLibraryAndroidCompat` for Android 6, which was used in `objectbox.g.dart`.
-  * Requires at least macOS 12.
-* The `objectbox` package requires at least Dart SDK 3.7.
-* Update ObjectBox database for Flutter Linux/Windows, Dart Native apps to [6.0.0-rc2-2026-12-20](https://github.com/objectbox/objectbox-c/releases/tag/v6.0.0-rc2).
+```bash
+# Upgrade the objectbox package:
+# For Flutter apps:
+flutter pub upgrade objectbox --major-versions
+# Or for Dart Native apps:
+dart pub upgrade objectbox --major-versions
+
+# Run the code generator to fix issues in objectbox.g.dart:
+dart run build_runner build
+```
+
+**If your Flutter Android app is using Admin for debugging**, update your build script to exclude the new database artifact name:
+
+```kts
+// android/app/build.gradle.kts
+
+configurations {
+  debugImplementation {
+      // BEFORE
+      exclude(group = "io.objectbox", module = "objectbox-android")
+      // AFTER
+      exclude(group = "io.objectbox", module = "objectbox-android-db")
+  }
+}
+```
+
+### General improvements and changes
+
+* The Flutter packages (`objectbox_flutter_libs` and `objectbox_sync_flutter_libs`):
+  * Require at least Flutter SDK 3.44 and Dart SDK 3.12.
+  * Require at least Android 7.0 (API 24).
+  * Require at least macOS 12.
+  * Support Swift Package Manager [#707](https://github.com/objectbox/objectbox-dart/issues/707) and built-in Kotlin [#812](https://github.com/objectbox/objectbox-dart/issues/812).
+  * Remove `loadObjectBoxLibraryAndroidCompat` for Android 6 (API 23), which was used in `objectbox.g.dart`.
+  * Depend on new database-only artifacts for Android (`objectbox-android-db`, `objectbox-sync-android-db`).
+  * No longer print FetchContent deprecation warnings. [#701](https://github.com/objectbox/objectbox-dart/issues/701)
+* The `objectbox` package:
+  * Requires at least Dart SDK 3.7.
+  * No longer depends on the `flat_buffers` package. It and the generated `objectbox.g.dart` now use an internal copy instead.
+* Update ObjectBox database for Flutter Linux/Windows, Dart Native apps to `6.0.0-rc2-2026-12-20`. For changes see the [ObjectBox C changelog](https://cpp.objectbox.io/#600-rc2-2026-12-20) for version `6.0.0-rc2`.
 * Update ObjectBox database for Flutter Android apps to `6.0.0-rc2-2026-12-20`.  
   If your project is [using Admin](https://docs.objectbox.io/data-browser#admin-for-android), make sure to update to `io.objectbox:objectbox-android-db-admin:6.0.0-rc.2` in `android/app/build.gradle.kts` or `android/app/build.gradle`.
 * Update ObjectBox database for Flutter iOS/macOS apps:
   * using Swift Package Manager to `6.0.0-rc2-2026-12-20`,
   * using CocoaPods to `6.0.0-rc-2026-11-13` (run `pod repo update` and `pod update ObjectBox` in the `ios` or `macos` directories). To receive the latest database version, enable [Swift Package Manager support](https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers).
-* Flutter plugins: depend on new database-only Android artifacts (`objectbox-android-db`, `objectbox-sync-android-db`).
-  * **Note: If your Flutter Android app is using Admin for debugging**, you may have to update your build script to exclude the new artifact name:
-
-    ```kts
-    // android/app/build.gradle.kts
-    
-    configurations {
-        debugImplementation {
-            // BEFORE
-            exclude(group = "io.objectbox", module = "objectbox-android")
-            // AFTER
-            exclude(group = "io.objectbox", module = "objectbox-android-db")
-        }
-    }
-    ```
-* Flutter plugins: support Swift Package Manager [#707](https://github.com/objectbox/objectbox-dart/issues/707) and built-in Kotlin [#812](https://github.com/objectbox/objectbox-dart/issues/812).
-* Flutter plugins: resolve FetchContent deprecation warnings. [#701](https://github.com/objectbox/objectbox-dart/issues/701)
 * Generator: allow analyzer versions up to 14.
 * Generator: fix removing an entity that has a standalone relation (`ToMany`) breaking all subsequent builds with "lastRelationId ... does not match any standalone relation" if that relation was the most recently added one. Relation and index UIDs of a removed entity are now correctly retired in `objectbox-model.json`.
 * Generator: `@ExternalType` types `uuidString`, `uuidV4` and `uuidV4String` (used for MongoDB data mapping) are now actually supported.
@@ -67,15 +84,12 @@ Due to breaking changes affecting generated code, **after updating make sure to 
 * Add store options to open a store in read-only mode (`readOnly`), to use the previous data snapshot for data recovery (`usePreviousCommit`, check with `Store.openedWithPreviousCommit`) and to validate the database when opening it (`validateOnOpenPageLimit`, `validateOnOpenPagesFlags` and `validateOnOpenKv`).
 * Add `Store.dbSize` and `Store.dbSizeOnDisk` to get the size of the database of an open store (also works for an in-memory database) and `Store.prepareToClose` to start an orderly shutdown in stages.
 * Add static `Store.logLevel` to change (or get) the runtime log level of ObjectBox internals, e.g. to debug issues.
-* Add `VectorDistances` utility to calculate the distance of two vectors (like a vector search would) and to convert a distance (e.g. a query score) to a relevance score with a fixed range from 0.0 to 1.0.
 * The `install.sh` script no longer asks to install the database library in a global directory.
 * Flex properties: putting a large map or list that exceeds the default buffer size of 2048 bytes no longer fails. [#786](https://github.com/objectbox/objectbox-dart/issues/786)
-* The `objectbox` package, including `objectbox.g.dart`, no longer uses the `flat_buffers` package. It uses an internal copy instead.
-* **Changed from previous preview releases**:
-  * `objectbox_sync_flutter_libs` no longer prevents R8 from minifying an Android app build ("ERROR: Missing classes detected while running R8."). 
 
 ### Vector search
 
+* Add `VectorDistances` utility to calculate the distance of two vectors (like a vector search would) and to convert a distance (e.g. a query score) to a relevance score with a fixed range from 0.0 to 1.0.
 * Vector quantization with TurboQuant enables much faster searches while preserving quality. New indexes with at least 32 dimensions hold their vectors in memory as TurboQuant4 by default, which takes 1/8 of the memory of full-precision vectors. The stored vectors remain unchanged: changing the quantization requires no data migration and no re-indexing. To use another quantization, set `@HnswIndex(quantization: ...)`, see `VectorQuantization`. Existing indexes keep running without quantization, unless they set one or are re-indexed.
 * Simplified configuration: instead of tuning HNSW parameters like `neighborsPerNode` and `indexingSearchCount` yourself, choose one of 10 levels from fast to high quality (recall).
   * Search levels trade search speed for quality: per query with `nearestNeighborsF32(..., searchLevel: ...)` or `query.param(Entity_.vector).searchLevel = ...`, or set the default level of an index with `@HnswIndex(searchLevel: ...)` (default: `VectorSearchLevel.l4Balanced`).
@@ -90,14 +104,13 @@ Due to breaking changes affecting generated code, **after updating make sure to 
 
 ### Sync
 
-* **Preview** of [Mesh Sync](https://sync.objectbox.io/mesh-sync): peer-to-peer synchronization without a central server
-  * Only for Android, iOS and macOS (requires Xcode 26.3 or newer and [Flutter Swift Package Manager support](https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers))
-  * Add **new `objectbox_mesh_sync` package**: use it instead of `objectbox_sync_flutter_libs` to build a `MeshConfig` to pass to `SyncClient`, see its [README for details](https://pub.dev/packages/objectbox_mesh_sync).
-  * Add `SyncClient.mesh` to query the running mesh (exposing state and statistics)
+* **Preview** of [Mesh Sync](https://sync.objectbox.io/mesh-sync), peer-to-peer synchronization without a central server:
+  * Only for Android, iOS and macOS (Xcode 27.3 or newer recommended, requires [Swift Package Manager support](https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers)).
+  * **New `objectbox_mesh_sync` package**: adds required dependencies and allows to build a `MeshConfig` to pass to `SyncClient`, see its [README for details](https://pub.dev/packages/objectbox_mesh_sync).
+  * New `SyncClient.mesh` method to query the running mesh (exposing state and statistics).
   * **Changed from previous preview releases**:
-    * `createMeshConfig()` moved from `objectbox_sync_flutter_libs` to the new `objectbox_mesh_sync` package
-    * Xcode requirement increased to Xcode 26.3 (Swift tools 6.2.4)
-    * `objectbox_mesh_sync` correctly includes Swift Package dependencies for iOS
+    * Mesh Sync uses a new protocol version (3): nodes do not connect to nodes of previous versions.
+    * For more changes see the [ObjectBox C changelog](https://cpp.objectbox.io/#600-rc2-2026-12-20) for version `6.0.0-rc2`.
 * Add `SyncClient.stats(SyncStats)` to read Sync client statistics counters.
 * Add `SyncClient.setMaxMessagesInFlight()` to configure how many outgoing transaction messages can be sent without an ACK from the server.
 * New resync: `SyncClient.requestResync()` reconciles a client with the server while keeping its local data and only transferring the differences (compares object IDs and content hashes; requires a server supporting Sync protocol version 12). Advanced tuning (typically not needed): the `resyncAssumedChanges` parameter of the `SyncClient` constructor and `SyncClient.setResyncAssumedChanges()`.
