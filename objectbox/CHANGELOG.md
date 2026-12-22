@@ -15,7 +15,7 @@ dart pub upgrade objectbox --major-versions
 dart run build_runner build
 ```
 
-**If your Flutter Android app is using Admin for debugging**, update your build script to exclude the new database artifact name:
+**If your Flutter Android app is using Admin for debugging**, update your build script to exclude the new database artifact names:
 
 ```kts
 // android/app/build.gradle.kts
@@ -24,8 +24,10 @@ configurations {
   debugImplementation {
       // BEFORE
       exclude(group = "io.objectbox", module = "objectbox-android")
+      exclude(group = "io.objectbox", module = "objectbox-sync-android")
       // AFTER
       exclude(group = "io.objectbox", module = "objectbox-android-db")
+      exclude(group = "io.objectbox", module = "objectbox-sync-android-db")
   }
 }
 ```
@@ -45,7 +47,7 @@ configurations {
   * No longer depends on the `flat_buffers` package. It and the generated `objectbox.g.dart` now use an internal copy instead.
 * Update ObjectBox database for Flutter Linux/Windows, Dart Native apps to `6.0.0-rc2-2026-12-20`. For changes see the [ObjectBox C changelog](https://cpp.objectbox.io/#600-rc2-2026-12-20) for version `6.0.0-rc2`.
 * Update ObjectBox database for Flutter Android apps to `6.0.0-rc2-2026-12-20`.  
-  If your project is [using Admin](https://docs.objectbox.io/data-browser#admin-for-android), make sure to update to `io.objectbox:objectbox-android-db-admin:6.0.0-rc.2` in `android/app/build.gradle.kts` or `android/app/build.gradle`.
+  If your project is [using Admin](https://docs.objectbox.io/data-browser#admin-for-android), make sure to update to `io.objectbox:objectbox-sync-android-db-admin:6.0.0-rc.2` in `android/app/build.gradle.kts` or `android/app/build.gradle`.
 * Update ObjectBox database for Flutter iOS/macOS apps:
   * using Swift Package Manager to `6.0.0-rc2-2026-12-20`,
   * using CocoaPods to `6.0.0-rc-2026-11-13` (run `pod repo update` and `pod update ObjectBox` in the `ios` or `macos` directories). To receive the latest database version, enable [Swift Package Manager support](https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers).

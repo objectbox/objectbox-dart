@@ -110,20 +110,20 @@ You can add the ObjectBox Dart SDK to
 
 ### Flutter projects
 
-To add ObjectBox to your Flutter project:
+To add ObjectBox (with support for [ObjectBox Sync](https://objectbox.io/sync/)) 
+to your Flutter project:
 
 1. Run these commands:
 
    ```
-   flutter pub add objectbox objectbox_flutter_libs:any
+   flutter pub add objectbox objectbox_sync_flutter_libs:any
    flutter pub add --dev build_runner objectbox_generator:any
    ```
 
-   Or to use [ObjectBox Sync](https://objectbox.io/sync/) (requires access to the Sync feature)
-   instead run:
+   Or to use the variant without Sync instead run:
 
    ```
-   flutter pub add objectbox objectbox_sync_flutter_libs:any
+   flutter pub add objectbox objectbox_flutter_libs:any
    flutter pub add --dev build_runner objectbox_generator:any
    ```
 
@@ -132,9 +132,9 @@ To add ObjectBox to your Flutter project:
    ```yaml
    dependencies:
      objectbox: ^6.0.0-rc.1
-     objectbox_flutter_libs: any
-     # If you run the command for ObjectBox Sync it should add instead:
-     # objectbox_sync_flutter_libs: any
+     objectbox_sync_flutter_libs: any
+     # Or the variant without Sync:
+     # objectbox_flutter_libs: any
 
    dev_dependencies:
      build_runner: ^2.4.11
@@ -173,9 +173,9 @@ To add ObjectBox to your Flutter project:
 > system by running this script in your package directory in a bash shell (e.g. Git Bash on
 > Windows):
 >
-> `bash <(curl -s https://raw.githubusercontent.com/objectbox/objectbox-dart/main/install.sh)`
+> `bash <(curl -s https://raw.githubusercontent.com/objectbox/objectbox-dart/main/install.sh) --sync`
 >
-> To get the variant for **ObjectBox Sync**, append the `--sync` argument to the above command.
+> To get the variant without ObjectBox Sync, drop the `--sync` argument.
 
 ### Dart Native projects
 
@@ -202,19 +202,15 @@ To add ObjectBox to your Dart Native project:
 3. If you added the above lines manually, then install the packages with `dart pub get`
 
 4. In your package directory, download
-   the [ObjectBox C library](https://github.com/objectbox/objectbox-c) for your system (on Windows
-   you can use "Git Bash"):
-
-   ```bash
-   bash <(curl -s https://raw.githubusercontent.com/objectbox/objectbox-dart/main/install.sh)
-   ```
-
-   Or to use [ObjectBox Sync](https://objectbox.io/sync/) (requires access to the Sync feature)
-   instead run:
+   the [ObjectBox C library](https://github.com/objectbox/objectbox-c) (with 
+   support for [ObjectBox Sync](https://objectbox.io/sync/)) for your system (on
+   Windows you can use "Git Bash"):
 
    ```bash
    bash <(curl -s https://raw.githubusercontent.com/objectbox/objectbox-dart/main/install.sh) --sync
    ```
+
+   To get the variant without ObjectBox Sync, drop the `--sync` argument.
 
 5. Your project can now use ObjectBox, [continue by defining entity classes](https://docs.objectbox.io/getting-started#define-entity-classes).
 

@@ -57,7 +57,7 @@ To change to a different version:
 
 ```text
 * Update ObjectBox database for Flutter Android apps to `6.0.0-rc2-2026-12-20`.  
-  If your project is [using Admin](https://docs.objectbox.io/data-browser#admin-for-android), make sure to update to `io.objectbox:objectbox-android-db-admin:6.0.0-rc.2` in `android/app/build.gradle.kts` or `android/app/build.gradle`.
+  If your project is [using Admin](https://docs.objectbox.io/data-browser#admin-for-android), make sure to update to `io.objectbox:objectbox-sync-android-db-admin:6.0.0-rc.2` in `android/app/build.gradle.kts` or `android/app/build.gradle`.
 ```
 
 ```text
