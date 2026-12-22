@@ -1,21 +1,17 @@
-<p align="center">
+<!-- Wrap logo in picture tag to prevent it from linking to the logo file. -->
+<p>
   <picture>
-    <img src="https://raw.githubusercontent.com/objectbox/objectbox-dart/main/.github/logo.png" alt="ObjectBox" width="400px">
+    <img src="https://raw.githubusercontent.com/objectbox/objectbox-dart/main/.github/logo.png" alt="ObjectBox" width="400">
   </picture>
 </p>
 
-<p align="center">
-  <a href="https://docs.objectbox.io/getting-started">Getting Started</a> •
-  <a href="https://docs.objectbox.io">Documentation</a> •
-  <a href="https://github.com/objectbox/objectbox-dart/tree/main/objectbox/example">Example Apps</a> •
-  <a href="https://github.com/objectbox/objectbox-dart/issues">Issues</a> •
-  <a href="https://objectbox.io/blog">Blog</a>
-</p>
+[Getting Started](https://docs.objectbox.io/getting-started) •
+[Documentation](https://docs.objectbox.io) •
+[Examples](https://github.com/objectbox/objectbox-dart/tree/main/objectbox/example) •
+[Issues](https://github.com/objectbox/objectbox-dart/issues) •
+[News](https://objectbox.io/blog/)
 
-<p align="center">
-  <a href="https://github.com/objectbox/objectbox-dart/actions/workflows/test.yml"><img src="https://github.com/objectbox/objectbox-dart/actions/workflows/test.yml/badge.svg" alt="Build and test"></a>
-  <a href="https://pub.dev/packages/objectbox"><img src="https://img.shields.io/pub/v/objectbox.svg?label=pub.dev&logo=dart" alt="pub.dev package"></a>
-</p>
+[![pub.dev package](https://img.shields.io/pub/v/objectbox.svg?label=pub.dev&logo=dart)](https://pub.dev/packages/objectbox)
 
 # Flutter database with vector support - easy to use & fast Dart object persistence, plus on-device vector search 💙
 
