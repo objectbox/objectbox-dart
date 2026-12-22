@@ -131,7 +131,7 @@ to your Flutter project:
 
    ```yaml
    dependencies:
-     objectbox: ^6.0.0-rc.1
+     objectbox: ^6.0.0-rc.2
      objectbox_sync_flutter_libs: any
      # Or the variant without Sync:
      # objectbox_flutter_libs: any
@@ -192,7 +192,7 @@ To add ObjectBox to your Dart Native project:
 
    ```yaml
    dependencies:
-     objectbox: ^6.0.0-rc.1
+     objectbox: ^6.0.0-rc.2
 
    dev_dependencies:
      build_runner: ^2.4.11
