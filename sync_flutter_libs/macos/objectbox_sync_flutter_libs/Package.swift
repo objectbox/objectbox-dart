@@ -14,15 +14,15 @@ let package = Package(
     ],
     dependencies: [
         .package(name: "FlutterFramework", path: "../FlutterFramework"),
-        // Pinned to the commit of tag 6.0.0-rc (new versions might contain breaking C API changes, so it is
-        // pinned at all). Pinned by revision rather than exact version as the objectbox_mesh_sync plugin
+        // Pin to exact version as new versions might contain breaking C API changes.
+        // Pinned by revision rather than exact version as the objectbox_mesh_sync plugin
         // must pin it by revision (it enables the MeshSync trait, see its Package.swift) and both plugins must use
         // the same requirement. Keep both in sync.
         // Does not enable the MeshSync trait, so the Mesh Sync add-on and its dependencies (Google's nearby
         // package) are not part of the build unless an app adds objectbox_mesh_sync.
         .package(
             url: "https://github.com/objectbox/objectbox-swift-spm.git",
-            revision: "d2ef3d68c85dfb62e407c5a06f18395e93ac109f")  // 6.0.0-rc
+            revision: "8c87a178b847bc2b076528483afc59d5167f1934")  // 6.0.0-rc.2
     ],
     targets: [
         .target(

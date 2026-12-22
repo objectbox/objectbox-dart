@@ -430,4 +430,8 @@ sealed class OBXSyncFlags {
 
   /// Skips invalid (put object) operations in the TX log instead of failing.
   static const SkipInvalidTxOps = 32;
+
+  /// Enables debug logging of Mesh Sync connections, e.g. discoveries, connects, disconnects and rejected peers
+  /// (logged at info level, so release builds include them too).
+  static const DebugLogMesh = 64;
 }

@@ -76,7 +76,7 @@ enum MeshStats {
   /// Number of general errors.
   generalErrors(OBXMeshStats.generalErrors),
 
-  /// Number of peers evicted to make room for newcomers.
+  /// Number of peers evicted to make room (newcomers, switches).
   peersEvicted(OBXMeshStats.peersEvicted),
 
   /// Number of discoveries of our own peer ID prefix that were ignored.
@@ -119,10 +119,12 @@ class MeshConfig {
 
   /// Backoff time in milliseconds between peer evictions (default: 30000).
   ///
-  /// When an incoming peer has 0 connections, but this peer is at
-  /// [maxConnectionCount], this peer ends a connection to an existing peer, it
-  /// "evicts" that peer, to make room. This backoff prevents frequent
-  /// evictions.
+  /// When a newcomer requests a connection, but this peer is at
+  /// [maxConnectionCount], this peer may end a connection to an existing peer,
+  /// it "evicts" that peer, to make room (for example, if the newcomer has no
+  /// connections yet, or would connect more peers within 2 hops). This backoff
+  /// prevents frequent evictions: after evicting, this peer waits this long
+  /// before evicting again.
   final int? evictionBackoffMillis;
 
   /// Seed for the random engine; 0 means use the current time (default: 0).

@@ -14,8 +14,8 @@ let package = Package(
     ],
     dependencies: [
         .package(name: "FlutterFramework", path: "../FlutterFramework"),
-        // Use exact instead of from as new versions might contain breaking C API changes
-        .package(url: "https://github.com/objectbox/objectbox-swift-spm.git", exact: "6.0.0-rc")
+        // Pin to exact version as new versions might contain breaking C API changes.
+        .package(url: "https://github.com/objectbox/objectbox-swift-spm.git", exact: "6.0.0-rc.2")
     ],
     targets: [
         .target(

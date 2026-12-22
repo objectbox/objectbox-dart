@@ -1116,8 +1116,8 @@ OBX_C_API void obx_model_last_relation_id(OBX_model* model, obx_schema_id relati
 
 struct OBX_store;  // doxygen (only) picks up the typedef struct below
 
-/// \brief A ObjectBox store represents a database storing data in a given directory on a local file system or in-memory
-/// using "memory:" directory prefix.
+/// \brief An ObjectBox store represents a database storing data in a given directory on a local file system or
+/// in-memory using "memory:" directory prefix.
 ///
 /// Once opened using obx_store_open(), it's an entry point to data access APIs such as box, query, cursor, transaction.
 /// After your work is done, you must close obx_store_close() to safely release all the handles and avoid data loss.
@@ -1329,7 +1329,7 @@ OBX_C_API void obx_opt_max_data_size_in_kb(OBX_store_options* opt, uint64_t size
 OBX_C_API void obx_opt_file_mode(OBX_store_options* opt, unsigned int file_mode);
 
 /// Set the maximum number of readers (related to read transactions) on the given options.
-/// "Readers" are an finite resource for which we need to define a maximum number upfront.
+/// "Readers" are a finite resource for which we need to define a maximum number upfront.
 /// The default value is enough for most apps and usually you can ignore it completely.
 /// However, if you get the OBX_ERROR_MAX_READERS_EXCEEDED error, you should verify your threading.
 /// For each thread, ObjectBox uses multiple readers.
@@ -1408,7 +1408,7 @@ OBX_C_API void obx_opt_add_debug_flags(OBX_store_options* opt, uint32_t flags);
 /// Hitting this limit usually hints that async processing cannot keep up;
 /// data is produced at a faster rate than it can be persisted in the background.
 /// In that case, increasing this value is not the only alternative; other values might also optimize throughput.
-/// For example, increasing maxInTxDurationMicros may help too.
+/// For example, increasing the max. TX duration may help too, see obx_opt_async_max_in_tx_duration().
 OBX_C_API void obx_opt_async_max_queue_length(OBX_store_options* opt, size_t value);
 
 /// Producers (AsyncTx submitter) is throttled when the queue size hits this
@@ -1745,14 +1745,14 @@ typedef struct OBX_txn OBX_txn;
 
 /// Create a write transaction (read and write).
 /// Transaction creation can be nested (recursive), however only the outermost transaction is relevant on the DB level.
-/// Once you are done tithe the transaction, you must call obx_txn_success() or obx_txn_close().
+/// Once you are done with the transaction, you must call obx_txn_success() or obx_txn_close().
 /// @returns NULL if the operation failed, see functions like obx_last_error_code() to get error details; e.g. code
 ///               OBX_ERROR_ILLEGAL_STATE will be set if called when inside a read transaction.
 OBX_C_API OBX_txn* obx_txn_write(OBX_store* store);
 
 /// Create a read transaction (read only).
 /// Transaction creation can be nested (recursive), however only the outermost transaction is relevant on the DB level.
-/// Once you are done tithe the transaction, you must call obx_txn_close().
+/// Once you are done with the transaction, you must call obx_txn_close().
 /// @returns NULL if the operation failed, see functions like obx_last_error_code() to get error details
 OBX_C_API OBX_txn* obx_txn_read(OBX_store* store);
 
@@ -1777,6 +1777,17 @@ OBX_C_API obx_err obx_txn_abort(OBX_txn* txn);  // Internal note: will make more
 
 OBX_C_API obx_err obx_txn_data_size(OBX_txn* txn, uint64_t* out_committed_size, int64_t* out_size_change);
 
+/// Checks if the given transaction is a top level transaction, i.e. no other transaction of the store was active in the
+/// current thread when it was created (see nesting in obx_txn_write() and obx_txn_read()).
+/// Only top level transactions are relevant on the DB level, e.g. obx_txn_success() commits only top level ones.
+/// @returns false if txn is NULL (see obx_last_error_code())
+OBX_C_API bool obx_txn_is_top_level(OBX_txn* txn);
+
+/// Checks if the given transaction was created as a read transaction via obx_txn_read().
+/// Note: a read transaction nested inside a write transaction is still read-only, e.g. obx_txn_success() fails for it.
+/// @returns false if txn is NULL (see obx_last_error_code())
+OBX_C_API bool obx_txn_is_read_only(OBX_txn* txn);
+
 //------------------------------------------------------------------
 // Cursor (lower level API, check also the more convenient Box API)
 //------------------------------------------------------------------
@@ -1796,7 +1807,7 @@ typedef enum {
     /// Put succeeds only if the entity already exist.
     OBXPutMode_UPDATE = 3,
 
-    // Not used yet (does not make sense for asnyc puts)
+    // Not used yet (does not make sense for async puts)
     // The given ID (non-zero) is guaranteed to be new; don't use unless you know exactly what you are doing!
     // This is primarily used internally. Wrong usage leads to inconsistent data (e.g. index data not updated)!
     // OBXPutMode_PUT_ID_GUARANTEED_TO_BE_NEW = 4
@@ -1907,9 +1918,11 @@ OBX_C_API obx_err obx_cursor_rel_remove(OBX_cursor* cursor, obx_schema_id relati
 OBX_C_API OBX_id_array* obx_cursor_rel_ids(OBX_cursor* cursor, obx_schema_id relation_id, obx_id source_id);
 
 /// Gets the first object ID or zero if there was no object
+/// @returns OBX_NOT_FOUND if there was no object
 OBX_C_API obx_err obx_cursor_seek_first_id(OBX_cursor* cursor, obx_id* out_id);
 
 /// Gets the next object ID or zero if there was no next object
+/// @returns OBX_NOT_FOUND if there was no next object
 OBX_C_API obx_err obx_cursor_seek_next_id(OBX_cursor* cursor, obx_id* out_id);
 
 /// Gets the object ID at the current position; ensures being up-to-date by verifying against database.
@@ -2082,7 +2095,7 @@ OBX_C_API obx_err obx_box_remove(OBX_box* box, obx_id id);
 /// @param out_count Pointer to retrieve the number of removed objects; optional: may be NULL.
 OBX_C_API obx_err obx_box_remove_many(OBX_box* box, const OBX_id_array* ids, uint64_t* out_count);
 
-/// Remove all objects and set the out_count the the number of removed objects.
+/// Remove all objects and set the out_count to the number of removed objects.
 /// @param out_count Pointer to retrieve the number of removed objects; optional: may be NULL.
 OBX_C_API obx_err obx_box_remove_all(OBX_box* box, uint64_t* out_count);
 
@@ -2523,20 +2536,34 @@ OBX_C_API obx_qb_cond obx_qb_any(OBX_query_builder* builder, const obx_qb_cond c
 /// **Example:** Create a query with two aliased params and set their values later during query execution:
 ///
 ///          OBX_query_builder* qb = obx_query_builder(store, entity_id);
-///          obx_qb_less_than_int(qb, height_prop_id, 0)
-///          obx_qb_param_alias(qb, "height-lt")
-///          obx_qb_greater_than_int(qb, height_prop_id, 0)
-///          obx_qb_param_alias(qb, "height-gt")
-///          OBX_query* query = obx_query(OBX_query_builder* qb);
+///          obx_qb_less_than_int(qb, height_prop_id, 0);
+///          obx_qb_param_alias(qb, "height-lt");
+///          obx_qb_greater_than_int(qb, height_prop_id, 0);
+///          obx_qb_param_alias(qb, "height-gt");
+///          OBX_query* query = obx_query(qb);
 ///          ...
-///          obx_query_param_alias_int(query, "height-lt", 20)
-///          obx_query_param_alias_int(query, "height-gt", 50)
-///          OBX_bytes_array* results = obx_query_find(query)
-///          obx_query_param_alias_int(query, "height-lt", 100)
-///          obx_query_param_alias_int(query, "height-gt", 500)
-///          OBX_bytes_array* results2 = obx_query_find(query)
+///          obx_query_param_alias_int(query, "height-lt", 20);
+///          obx_query_param_alias_int(query, "height-gt", 50);
+///          OBX_bytes_array* results = obx_query_find(query);
+///          obx_query_param_alias_int(query, "height-lt", 100);
+///          obx_query_param_alias_int(query, "height-gt", 500);
+///          OBX_bytes_array* results2 = obx_query_find(query);
 /// @param alias any non-empty string
 OBX_C_API obx_err obx_qb_param_alias(OBX_query_builder* builder, const char* alias);
+
+/// Query hint for the previous condition (the one added just before calling this function):
+/// do not look it up in the index of its property, but check it per object instead (like for a non-indexed property).
+/// Use this for a broad condition on an indexed property, i.e. one matching a large share of all objects:
+/// for those, collecting the IDs of all matches from the index takes longer than checking the visited objects.
+/// This is especially relevant when filtering a nearest neighbor search (obx_qb_nearest_neighbors_f32()):
+/// the condition is then checked for the objects visited by the vector search only.
+/// Only the way the query is run changes; a query with and without this hint has the same matches.
+/// Do not use it for narrow conditions in nearest neighbor searches: only few matches from index lookups
+/// (see "brute force max candidates") enable an exact search among them, and this condition no longer contributes.
+/// Without an index on the property, and for conditions combined by "any" (OR), the hint has no effect.
+/// A built query can switch the hint on and off, see obx_query_param_ignore_index().
+/// @returns OBX_ERROR_ILLEGAL_ARGUMENT for a nearest neighbor condition (it is index-only)
+OBX_C_API obx_err obx_qb_ignore_index(OBX_query_builder* builder);
 
 /// Configures an order of results in the query
 OBX_C_API obx_err obx_qb_order(OBX_query_builder* builder, obx_schema_id property_id, uint32_t flags);
@@ -2620,7 +2647,7 @@ struct OBX_query;  // doxygen (only) picks up the typedef struct below
 /// Query holds the information necessary to execute a database query. It's prepared by QueryBuilder and may be reused
 /// any number of times. It also supports parametrization before executing, further improving the reusability.
 /// Query is NOT thread safe and must only be used from a single thread at the same time. If you prefer to avoid locks,
-/// you may want to create clonse using obx_query_clone().
+/// you may want to create clones using obx_query_clone().
 typedef struct OBX_query OBX_query;
 
 /// Builds a query from the given query builder (with the query conditions previously called on the query builder).
@@ -2671,7 +2698,7 @@ OBX_C_API OBX_id_array* obx_query_find_ids_by_score(OBX_query* query);
 /// Find the first object matching the query.
 /// @returns OBX_NOT_FOUND if no object matches.
 /// The exposed data comes directly from the OS to allow zero-copy access, which limits the data lifetime:
-/// @warning Currently ignores offset, taking the the first matching element.
+/// @warning Currently ignores offset, taking the first matching element.
 /// @attention The exposed data is only valid as long as the (top) transaction is still active and no write
 ///            operation (e.g. put/remove) was executed. Accessing data after this is undefined behavior.
 OBX_C_API obx_err obx_query_find_first(OBX_query* query, const uint8_t** data, size_t* size);
@@ -2754,6 +2781,13 @@ OBX_C_API obx_err obx_query_param_bytes(OBX_query* query, obx_schema_id entity_i
                                         const uint8_t* value, size_t size);
 OBX_C_API obx_err obx_query_param_vector_float32(OBX_query* query, obx_schema_id entity_id, obx_schema_id property_id,
                                                  const float* value, size_t element_count);
+
+/// Switches the query hint to ignore the index for the condition on the given property on or off (for the next runs
+/// of the query); e.g. turn it on only when the condition's current values match a large share of all objects.
+/// See obx_qb_ignore_index() for details on the hint.
+/// @returns OBX_ERROR_ILLEGAL_ARGUMENT when turning it on for a nearest neighbor condition (it is index-only)
+OBX_C_API obx_err obx_query_param_ignore_index(OBX_query* query, obx_schema_id entity_id, obx_schema_id property_id,
+                                               bool ignore);
 
 /// Sets the search level (see OBXHnswSearchLevel) of a nearest neighbor condition (obx_qb_nearest_neighbors_f32()):
 /// this is the preferred way to trade search speed for quality. It replaces the previously set oversample and rescore
@@ -2851,6 +2885,7 @@ OBX_C_API obx_err obx_query_param_alias_vector_float32(OBX_query* query, const c
                                                        size_t element_count);
 OBX_C_API obx_err obx_query_param_alias_vector_search_level(OBX_query* query, const char* alias,
                                                             OBXHnswSearchLevel level);
+OBX_C_API obx_err obx_query_param_alias_ignore_index(OBX_query* query, const char* alias, bool ignore);
 OBX_C_API obx_err obx_query_param_alias_vector_oversample_factor(OBX_query* query, const char* alias, float value);
 OBX_C_API obx_err obx_query_param_alias_vector_quantization_oversample(OBX_query* query, const char* alias,
                                                                        float value);
@@ -2973,44 +3008,44 @@ OBX_C_API OBX_string_array* obx_query_prop_find_strings(OBX_query_prop* query, c
 
 /// Return an array of ints stored as the given property across all objects matching the query.
 /// @param value_if_null value that should be used in place of NULL values on object fields;
-///     if value_if_null=NULL is given, objects with NULL values of the specified are skipped
+///     if value_if_null=NULL is given, objects with NULL values of the specified field are skipped
 /// @returns NULL if the operation failed, see functions like obx_last_error_code() to get error details
 OBX_C_API OBX_int64_array* obx_query_prop_find_int64s(OBX_query_prop* query, const int64_t* value_if_null);
 
 /// Return an array of ints stored as the given property across all objects matching the query.
 /// @param value_if_null value that should be used in place of NULL values on object fields;
-///     if value_if_null=NULL is given, objects with NULL values of the specified are skipped
+///     if value_if_null=NULL is given, objects with NULL values of the specified field are skipped
 /// @returns NULL if the operation failed, see functions like obx_last_error_code() to get error details
 OBX_C_API OBX_int32_array* obx_query_prop_find_int32s(OBX_query_prop* query, const int32_t* value_if_null);
 
 /// Return an array of ints stored as the given property across all objects matching the query.
 /// @param value_if_null value that should be used in place of NULL values on object fields;
-///     if value_if_null=NULL is given, objects with NULL values of the specified are skipped
+///     if value_if_null=NULL is given, objects with NULL values of the specified field are skipped
 /// @returns NULL if the operation failed, see functions like obx_last_error_code() to get error details
 OBX_C_API OBX_int16_array* obx_query_prop_find_int16s(OBX_query_prop* query, const int16_t* value_if_null);
 
 /// Return an array of ints stored as the given property across all objects matching the query.
 /// @param value_if_null value that should be used in place of NULL values on object fields;
-///     if value_if_null=NULL is given, objects with NULL values of the specified are skipped
+///     if value_if_null=NULL is given, objects with NULL values of the specified field are skipped
 /// @returns NULL if the operation failed, see functions like obx_last_error_code() to get error details
 OBX_C_API OBX_int8_array* obx_query_prop_find_int8s(OBX_query_prop* query, const int8_t* value_if_null);
 
 /// Return an array of doubles stored as the given property across all objects matching the query.
 /// @param value_if_null value that should be used in place of NULL values on object fields;
-///     if value_if_null=NULL is given, objects with NULL values of the specified are skipped
+///     if value_if_null=NULL is given, objects with NULL values of the specified field are skipped
 /// @returns NULL if the operation failed, see functions like obx_last_error_code() to get error details
 OBX_C_API OBX_double_array* obx_query_prop_find_doubles(OBX_query_prop* query, const double* value_if_null);
 
 /// Return an array of int stored as the given property across all objects matching the query.
 /// @param value_if_null value that should be used in place of NULL values on object fields;
-///     if value_if_null=NULL is given, objects with NULL values of the specified are skipped
+///     if value_if_null=NULL is given, objects with NULL values of the specified field are skipped
 /// @returns NULL if the operation failed, see functions like obx_last_error_code() to get error details
 OBX_C_API OBX_float_array* obx_query_prop_find_floats(OBX_query_prop* query, const float* value_if_null);
 
 struct OBX_observer;  // doxygen (only) picks up the typedef struct below
 
 /// Observers are called back when data has changed in the database.
-/// See obx_observe(), or obx_observe_single_type() to listen to a changes that affect a single entity type
+/// See obx_observe(), or obx_observe_single_type() to listen to changes that affect a single entity type
 typedef struct OBX_observer OBX_observer;
 
 /// Callback for obx_observe()
@@ -3029,7 +3064,7 @@ typedef void obx_observer_single_type(void* user_data);
 /// Future versions might change that to a background thread, so be careful with threading assumptions.
 /// Also, it's a usually good idea to make the callback return quickly to let the calling thread continue.
 /// \attention Currently, you can not call any data operations from inside the call back.
-/// \attention More accurately, no transaction may be strated. (This restriction may be removed in a later version.)
+/// \attention More accurately, no transaction may be started. (This restriction may be removed in a later version.)
 /// @param user_data any value you want to be forwarded to the given observer callback (usually some context info).
 /// @param callback pointer to be called when the observed data changes.
 /// @returns NULL if a illegal locking situation was detected, e.g. called from an observer itself or a
@@ -3130,13 +3165,14 @@ OBX_C_API void obx_tree_close(OBX_tree* tree);
 OBX_C_API OBX_tree_cursor* obx_tree_cursor(OBX_tree* tree, OBX_txn* txn);
 
 /// Gets the number of currently tracked node conflicts (non-unique nodes at the same path).
-/// This count gets resent when conflicts get consolidated.
+/// This count gets reset when conflicts get consolidated.
 /// Only tracked if OBXTreeOptionFlags_DetectNonUniqueNodes (or OBXTreeOptionFlags_AutoConsolidateNonUniqueNodes) is
 /// set.
 OBX_C_API size_t obx_tree_node_conflict_count(OBX_tree* tree);
 
 /// \brief Closes the tree cursor, e.g. before a transaction is ending.
-/// The cursor cannot be used afterwards (consider obx_tree_cursor_reset() if you want to keep using it).
+/// The cursor cannot be used afterwards.
+/// To keep using it, clear its transaction instead: see obx_tree_cursor_txn() with a NULL transaction.
 OBX_C_API void obx_tree_cursor_close(OBX_tree_cursor* cursor);
 
 /// \brief Sets or clears a transaction from the tree cursor.

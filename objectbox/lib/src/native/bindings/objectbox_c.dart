@@ -1087,7 +1087,7 @@ class ObjectBoxC {
   late final _box_remove =
       _box_removePtr.asFunction<int Function(ffi.Pointer<OBX_box>, int)>();
 
-  /// Remove all objects and set the out_count the the number of removed objects.
+  /// Remove all objects and set the out_count to the number of removed objects.
   /// @param out_count Pointer to retrieve the number of removed objects; optional: may be NULL.
   int box_remove_all(
     ffi.Pointer<OBX_box> box$1,
@@ -2086,6 +2086,7 @@ class ObjectBoxC {
       _cursor_seekPtr.asFunction<int Function(ffi.Pointer<OBX_cursor>, int)>();
 
   /// Gets the first object ID or zero if there was no object
+  /// @returns OBX_NOT_FOUND if there was no object
   int cursor_seek_first_id(
     ffi.Pointer<OBX_cursor> cursor$1,
     ffi.Pointer<obx_id> out_id,
@@ -2105,6 +2106,7 @@ class ObjectBoxC {
           >();
 
   /// Gets the next object ID or zero if there was no next object
+  /// @returns OBX_NOT_FOUND if there was no next object
   int cursor_seek_next_id(
     ffi.Pointer<OBX_cursor> cursor$1,
     ffi.Pointer<obx_id> out_id,
@@ -3155,6 +3157,21 @@ class ObjectBoxC {
       );
   late final _log_level_set = _log_level_setPtr.asFunction<int Function(int)>();
 
+  /// Removes the listener given to obx_mesh_request_census() (if any); the census itself continues.
+  /// Thread-safe. Note: a call of the listener may still be in progress on the mesh sync thread when this returns; so
+  /// do not free what it uses (e.g. user_data) before obx_sync_close().
+  int mesh_census_listener_remove(ffi.Pointer<OBX_mesh> mesh) {
+    return _mesh_census_listener_remove(mesh);
+  }
+
+  late final _mesh_census_listener_removePtr =
+      _lookup<ffi.NativeFunction<obx_err Function(ffi.Pointer<OBX_mesh>)>>(
+        'obx_mesh_census_listener_remove',
+      );
+  late final _mesh_census_listener_remove =
+      _mesh_census_listener_removePtr
+          .asFunction<int Function(ffi.Pointer<OBX_mesh>)>();
+
   /// Returns the number of currently connected peers (0 on error, e.g. if mesh is NULL).
   int mesh_connected_peer_count(ffi.Pointer<OBX_mesh> mesh) {
     return _mesh_connected_peer_count(mesh);
@@ -3167,6 +3184,24 @@ class ObjectBoxC {
   late final _mesh_connected_peer_count =
       _mesh_connected_peer_countPtr
           .asFunction<int Function(ffi.Pointer<OBX_mesh>)>();
+
+  /// Gets diagnostic data of this mesh node as JSON, e.g. to find separated groups of nodes: its peer ID prefix, state,
+  /// connected peers, its latest stored TX logs (their IDs; nodes with the same data have the same ones),
+  /// the stats counters and the known endpoints.
+  /// Meant for diagnostics only (e.g. to log or display it); the JSON structure may change.
+  /// It reads from the database: inside a transaction of the calling thread, it uses that one (and thus its view of the
+  /// data).
+  /// @returns NULL on error; the returned string is valid until the next call of this function on the same thread.
+  ffi.Pointer<ffi.Char> mesh_diagnostics_json(ffi.Pointer<OBX_mesh> mesh) {
+    return _mesh_diagnostics_json(mesh);
+  }
+
+  late final _mesh_diagnostics_jsonPtr = _lookup<
+    ffi.NativeFunction<ffi.Pointer<ffi.Char> Function(ffi.Pointer<OBX_mesh>)>
+  >('obx_mesh_diagnostics_json');
+  late final _mesh_diagnostics_json =
+      _mesh_diagnostics_jsonPtr
+          .asFunction<ffi.Pointer<ffi.Char> Function(ffi.Pointer<OBX_mesh>)>();
 
   /// Reports the asynchronous outcome of a func_start_advertising request. On failure, the mesh sync retries
   /// advertising with exponential backoff (see obx_mesh_opt_advertising_retry_millis()).
@@ -3628,6 +3663,23 @@ class ObjectBoxC {
       _mesh_opt_backoff_millisPtr
           .asFunction<int Function(ffi.Pointer<OBX_mesh_options>, int)>();
 
+  /// Sets how this node handles the census requests of other nodes (default: OBXMeshCensusMode_On), e.g. to not reveal
+  /// its diagnostics to the mesh: reports include the peer ID prefixes of the node and its connected peers, its clock,
+  /// stats counters, and the ID, origin peer and time of its latest stored TX logs (no object data).
+  /// It does not affect the node's own census requests (obx_mesh_request_census()).
+  int mesh_opt_census_mode(ffi.Pointer<OBX_mesh_options> opt$1, int mode) {
+    return _mesh_opt_census_mode(opt$1, mode);
+  }
+
+  late final _mesh_opt_census_modePtr = _lookup<
+    ffi.NativeFunction<
+      obx_err Function(ffi.Pointer<OBX_mesh_options>, ffi.UnsignedInt)
+    >
+  >('obx_mesh_opt_census_mode');
+  late final _mesh_opt_census_mode =
+      _mesh_opt_census_modePtr
+          .asFunction<int Function(ffi.Pointer<OBX_mesh_options>, int)>();
+
   /// Sets the minimum delay in milliseconds between two outgoing connection attempts (default: 1000).
   /// Also applied after starting discovery and after starting advertising, so the first connection attempt
   /// is delayed too. Used to "stretch out" connecting instead of firing all connection requests at once.
@@ -3703,7 +3755,8 @@ class ObjectBoxC {
           .asFunction<int Function(ffi.Pointer<OBX_mesh_options>, int)>();
 
   /// Sets the backoff time in milliseconds between peer evictions (default: 30000).
-  /// When an incoming peer has 0 connections but we are full, we evict one existing peer to make room.
+  /// When a newcomer requests a connection but we are full, we may evict one existing peer to make room
+  /// (e.g. if the newcomer has no connections yet, or would connect more peers within 2 hops).
   /// This backoff prevents frequent evictions: after evicting, we wait this long before evicting again.
   int mesh_opt_eviction_backoff_millis(
     ffi.Pointer<OBX_mesh_options> opt$1,
@@ -3910,6 +3963,44 @@ class ObjectBoxC {
   late final _mesh_opt_tx_log_max_age_seconds =
       _mesh_opt_tx_log_max_age_secondsPtr
           .asFunction<int Function(ffi.Pointer<OBX_mesh_options>, int)>();
+
+  /// Starts a census: asks all reachable mesh nodes (also via other nodes) for their diagnostics, e.g. to find separated
+  /// groups of nodes. Their reports arrive asynchronously, one by one; there is no "end" of a census, as the nodes are
+  /// not known in advance. Nodes may be missing, e.g. if a connection dropped on the way back; such results are partial.
+  /// Thread-safe; the request is sent from the mesh sync thread shortly after. If the last census started less than
+  /// 10 seconds ago, no new one is started (the listener is set nevertheless): the other nodes drop too frequent
+  /// requests of a node.
+  /// @param listener optional (may be NULL): called whenever new reports arrived, each time with the census so far
+  /// (so it may be called several times). It replaces the listener of the previous call (NULL: none) and is
+  /// used until the next call or obx_mesh_census_listener_remove().
+  /// In any case, obx_mesh_diagnostics_json() also has the census so far ("census").
+  /// @param user_data passed to the listener as is, e.g. to relate a call to your own context (may be NULL)
+  int mesh_request_census(
+    ffi.Pointer<OBX_mesh> mesh,
+    ffi.Pointer<OBX_mesh_census_listener> listener,
+    ffi.Pointer<ffi.Void> user_data,
+  ) {
+    return _mesh_request_census(mesh, listener, user_data);
+  }
+
+  late final _mesh_request_censusPtr = _lookup<
+    ffi.NativeFunction<
+      obx_err Function(
+        ffi.Pointer<OBX_mesh>,
+        ffi.Pointer<OBX_mesh_census_listener>,
+        ffi.Pointer<ffi.Void>,
+      )
+    >
+  >('obx_mesh_request_census');
+  late final _mesh_request_census =
+      _mesh_request_censusPtr
+          .asFunction<
+            int Function(
+              ffi.Pointer<OBX_mesh>,
+              ffi.Pointer<OBX_mesh_census_listener>,
+              ffi.Pointer<ffi.Void>,
+            )
+          >();
 
   /// Requests an immediate retry of the network radios: advertising (bypassing the current retry backoff) and
   /// discovery (restarting the current phase). Call this when conditions that may have prevented the radios from
@@ -4744,7 +4835,7 @@ class ObjectBoxC {
   /// Future versions might change that to a background thread, so be careful with threading assumptions.
   /// Also, it's a usually good idea to make the callback return quickly to let the calling thread continue.
   /// \attention Currently, you can not call any data operations from inside the call back.
-  /// \attention More accurately, no transaction may be strated. (This restriction may be removed in a later version.)
+  /// \attention More accurately, no transaction may be started. (This restriction may be removed in a later version.)
   /// @param user_data any value you want to be forwarded to the given observer callback (usually some context info).
   /// @param callback pointer to be called when the observed data changes.
   /// @returns NULL if a illegal locking situation was detected, e.g. called from an observer itself or a
@@ -4903,7 +4994,7 @@ class ObjectBoxC {
   /// Hitting this limit usually hints that async processing cannot keep up;
   /// data is produced at a faster rate than it can be persisted in the background.
   /// In that case, increasing this value is not the only alternative; other values might also optimize throughput.
-  /// For example, increasing maxInTxDurationMicros may help too.
+  /// For example, increasing the max. TX duration may help too, see obx_opt_async_max_in_tx_duration().
   void opt_async_max_queue_length(
     ffi.Pointer<OBX_store_options> opt$1,
     int value,
@@ -5373,7 +5464,7 @@ class ObjectBoxC {
           .asFunction<void Function(ffi.Pointer<OBX_store_options>, int)>();
 
   /// Set the maximum number of readers (related to read transactions) on the given options.
-  /// "Readers" are an finite resource for which we need to define a maximum number upfront.
+  /// "Readers" are a finite resource for which we need to define a maximum number upfront.
   /// The default value is enough for most apps and usually you can ignore it completely.
   /// However, if you get the OBX_ERROR_MAX_READERS_EXCEEDED error, you should verify your threading.
   /// For each thread, ObjectBox uses multiple readers.
@@ -6619,6 +6710,29 @@ class ObjectBoxC {
             )
           >();
 
+  /// Query hint for the previous condition (the one added just before calling this function):
+  /// do not look it up in the index of its property, but check it per object instead (like for a non-indexed property).
+  /// Use this for a broad condition on an indexed property, i.e. one matching a large share of all objects:
+  /// for those, collecting the IDs of all matches from the index takes longer than checking the visited objects.
+  /// This is especially relevant when filtering a nearest neighbor search (obx_qb_nearest_neighbors_f32()):
+  /// the condition is then checked for the objects visited by the vector search only.
+  /// Only the way the query is run changes; a query with and without this hint has the same matches.
+  /// Do not use it for narrow conditions in nearest neighbor searches: only few matches from index lookups
+  /// (see "brute force max candidates") enable an exact search among them, and this condition no longer contributes.
+  /// Without an index on the property, and for conditions combined by "any" (OR), the hint has no effect.
+  /// A built query can switch the hint on and off, see obx_query_param_ignore_index().
+  /// @returns OBX_ERROR_ILLEGAL_ARGUMENT for a nearest neighbor condition (it is index-only)
+  int qb_ignore_index(ffi.Pointer<OBX_query_builder> builder) {
+    return _qb_ignore_index(builder);
+  }
+
+  late final _qb_ignore_indexPtr = _lookup<
+    ffi.NativeFunction<obx_err Function(ffi.Pointer<OBX_query_builder>)>
+  >('obx_qb_ignore_index');
+  late final _qb_ignore_index =
+      _qb_ignore_indexPtr
+          .asFunction<int Function(ffi.Pointer<OBX_query_builder>)>();
+
   /// Note that all values are copied and thus do not need to be maintained by the calling code.
   int qb_in_int32s(
     ffi.Pointer<OBX_query_builder> builder,
@@ -7462,18 +7576,18 @@ class ObjectBoxC {
   /// **Example:** Create a query with two aliased params and set their values later during query execution:
   ///
   /// OBX_query_builder* qb = obx_query_builder(store, entity_id);
-  /// obx_qb_less_than_int(qb, height_prop_id, 0)
-  /// obx_qb_param_alias(qb, "height-lt")
-  /// obx_qb_greater_than_int(qb, height_prop_id, 0)
-  /// obx_qb_param_alias(qb, "height-gt")
-  /// OBX_query* query = obx_query(OBX_query_builder* qb);
+  /// obx_qb_less_than_int(qb, height_prop_id, 0);
+  /// obx_qb_param_alias(qb, "height-lt");
+  /// obx_qb_greater_than_int(qb, height_prop_id, 0);
+  /// obx_qb_param_alias(qb, "height-gt");
+  /// OBX_query* query = obx_query(qb);
   /// ...
-  /// obx_query_param_alias_int(query, "height-lt", 20)
-  /// obx_query_param_alias_int(query, "height-gt", 50)
-  /// OBX_bytes_array* results = obx_query_find(query)
-  /// obx_query_param_alias_int(query, "height-lt", 100)
-  /// obx_query_param_alias_int(query, "height-gt", 500)
-  /// OBX_bytes_array* results2 = obx_query_find(query)
+  /// obx_query_param_alias_int(query, "height-lt", 20);
+  /// obx_query_param_alias_int(query, "height-gt", 50);
+  /// OBX_bytes_array* results = obx_query_find(query);
+  /// obx_query_param_alias_int(query, "height-lt", 100);
+  /// obx_query_param_alias_int(query, "height-gt", 500);
+  /// OBX_bytes_array* results2 = obx_query_find(query);
   /// @param alias any non-empty string
   int qb_param_alias(
     ffi.Pointer<OBX_query_builder> builder,
@@ -7941,7 +8055,7 @@ class ObjectBoxC {
   /// Find the first object matching the query.
   /// @returns OBX_NOT_FOUND if no object matches.
   /// The exposed data comes directly from the OS to allow zero-copy access, which limits the data lifetime:
-  /// @warning Currently ignores offset, taking the the first matching element.
+  /// @warning Currently ignores offset, taking the first matching element.
   /// @attention The exposed data is only valid as long as the (top) transaction is still active and no write
   /// operation (e.g. put/remove) was executed. Accessing data after this is undefined behavior.
   int query_find_first(
@@ -8398,6 +8512,25 @@ class ObjectBoxC {
       _query_param_alias_get_type_sizePtr
           .asFunction<
             int Function(ffi.Pointer<OBX_query>, ffi.Pointer<ffi.Char>)
+          >();
+
+  int query_param_alias_ignore_index(
+    ffi.Pointer<OBX_query> query$1,
+    ffi.Pointer<ffi.Char> alias,
+    bool ignore,
+  ) {
+    return _query_param_alias_ignore_index(query$1, alias, ignore);
+  }
+
+  late final _query_param_alias_ignore_indexPtr = _lookup<
+    ffi.NativeFunction<
+      obx_err Function(ffi.Pointer<OBX_query>, ffi.Pointer<ffi.Char>, ffi.Bool)
+    >
+  >('obx_query_param_alias_ignore_index');
+  late final _query_param_alias_ignore_index =
+      _query_param_alias_ignore_indexPtr
+          .asFunction<
+            int Function(ffi.Pointer<OBX_query>, ffi.Pointer<ffi.Char>, bool)
           >();
 
   int query_param_alias_int(
@@ -8865,6 +8998,33 @@ class ObjectBoxC {
   late final _query_param_get_type_size =
       _query_param_get_type_sizePtr
           .asFunction<int Function(ffi.Pointer<OBX_query>, int, int)>();
+
+  /// Switches the query hint to ignore the index for the condition on the given property on or off (for the next runs
+  /// of the query); e.g. turn it on only when the condition's current values match a large share of all objects.
+  /// See obx_qb_ignore_index() for details on the hint.
+  /// @returns OBX_ERROR_ILLEGAL_ARGUMENT when turning it on for a nearest neighbor condition (it is index-only)
+  int query_param_ignore_index(
+    ffi.Pointer<OBX_query> query$1,
+    int entity_id,
+    int property_id,
+    bool ignore,
+  ) {
+    return _query_param_ignore_index(query$1, entity_id, property_id, ignore);
+  }
+
+  late final _query_param_ignore_indexPtr = _lookup<
+    ffi.NativeFunction<
+      obx_err Function(
+        ffi.Pointer<OBX_query>,
+        obx_schema_id,
+        obx_schema_id,
+        ffi.Bool,
+      )
+    >
+  >('obx_query_param_ignore_index');
+  late final _query_param_ignore_index =
+      _query_param_ignore_indexPtr
+          .asFunction<int Function(ffi.Pointer<OBX_query>, int, int, bool)>();
 
   int query_param_int(
     ffi.Pointer<OBX_query> query$1,
@@ -9522,7 +9682,7 @@ class ObjectBoxC {
 
   /// Return an array of doubles stored as the given property across all objects matching the query.
   /// @param value_if_null value that should be used in place of NULL values on object fields;
-  /// if value_if_null=NULL is given, objects with NULL values of the specified are skipped
+  /// if value_if_null=NULL is given, objects with NULL values of the specified field are skipped
   /// @returns NULL if the operation failed, see functions like obx_last_error_code() to get error details
   ffi.Pointer<OBX_double_array> query_prop_find_doubles(
     ffi.Pointer<OBX_query_prop> query$1,
@@ -9550,7 +9710,7 @@ class ObjectBoxC {
 
   /// Return an array of int stored as the given property across all objects matching the query.
   /// @param value_if_null value that should be used in place of NULL values on object fields;
-  /// if value_if_null=NULL is given, objects with NULL values of the specified are skipped
+  /// if value_if_null=NULL is given, objects with NULL values of the specified field are skipped
   /// @returns NULL if the operation failed, see functions like obx_last_error_code() to get error details
   ffi.Pointer<OBX_float_array> query_prop_find_floats(
     ffi.Pointer<OBX_query_prop> query$1,
@@ -9578,7 +9738,7 @@ class ObjectBoxC {
 
   /// Return an array of ints stored as the given property across all objects matching the query.
   /// @param value_if_null value that should be used in place of NULL values on object fields;
-  /// if value_if_null=NULL is given, objects with NULL values of the specified are skipped
+  /// if value_if_null=NULL is given, objects with NULL values of the specified field are skipped
   /// @returns NULL if the operation failed, see functions like obx_last_error_code() to get error details
   ffi.Pointer<OBX_int16_array> query_prop_find_int16s(
     ffi.Pointer<OBX_query_prop> query$1,
@@ -9606,7 +9766,7 @@ class ObjectBoxC {
 
   /// Return an array of ints stored as the given property across all objects matching the query.
   /// @param value_if_null value that should be used in place of NULL values on object fields;
-  /// if value_if_null=NULL is given, objects with NULL values of the specified are skipped
+  /// if value_if_null=NULL is given, objects with NULL values of the specified field are skipped
   /// @returns NULL if the operation failed, see functions like obx_last_error_code() to get error details
   ffi.Pointer<OBX_int32_array> query_prop_find_int32s(
     ffi.Pointer<OBX_query_prop> query$1,
@@ -9634,7 +9794,7 @@ class ObjectBoxC {
 
   /// Return an array of ints stored as the given property across all objects matching the query.
   /// @param value_if_null value that should be used in place of NULL values on object fields;
-  /// if value_if_null=NULL is given, objects with NULL values of the specified are skipped
+  /// if value_if_null=NULL is given, objects with NULL values of the specified field are skipped
   /// @returns NULL if the operation failed, see functions like obx_last_error_code() to get error details
   ffi.Pointer<OBX_int64_array> query_prop_find_int64s(
     ffi.Pointer<OBX_query_prop> query$1,
@@ -9662,7 +9822,7 @@ class ObjectBoxC {
 
   /// Return an array of ints stored as the given property across all objects matching the query.
   /// @param value_if_null value that should be used in place of NULL values on object fields;
-  /// if value_if_null=NULL is given, objects with NULL values of the specified are skipped
+  /// if value_if_null=NULL is given, objects with NULL values of the specified field are skipped
   /// @returns NULL if the operation failed, see functions like obx_last_error_code() to get error details
   ffi.Pointer<OBX_int8_array> query_prop_find_int8s(
     ffi.Pointer<OBX_query_prop> query$1,
@@ -10567,8 +10727,8 @@ class ObjectBoxC {
       _sync_clock_timestampPtr.asFunction<int Function(int)>();
 
   /// Gets the corrected timestamp (milliseconds since epoch) from the given sync clock value.
-  /// Like obx_cync_clock_timestamp(), but applies any time correction if present in the sync clock value.
-  /// However, for most cases, it will return the same value as obx_cync_clock_timestamp().
+  /// Like obx_sync_clock_timestamp(), but applies any time correction if present in the sync clock value.
+  /// However, for most cases, it will return the same value as obx_sync_clock_timestamp().
   int sync_clock_timestamp_corrected(int sync_clock_value) {
     return _sync_clock_timestamp_corrected(sync_clock_value);
   }
@@ -11223,7 +11383,7 @@ class ObjectBoxC {
           >();
 
   /// Adds an object to the given message (builder). There must be at least one message before sending.
-  /// @param id an optional (pass 0 if you don't need it) value that the application can use identify the object
+  /// @param id an optional (pass 0 if you don't need it) value that the application can use to identify the object
   int sync_msg_objects_builder_add(
     ffi.Pointer<OBX_sync_msg_objects_builder> message,
     int type,
@@ -11860,7 +12020,7 @@ class ObjectBoxC {
   /// @param max_in_kb Once this maximum size is reached, old history entries are deleted (default 0: no limit).
   /// @param target_in_kb If this value is non-zero, the deletion of old history entries is extended until reaching this
   /// target (lower than the maximum) allowing deletion "batching", which may be more efficient.
-  /// If zero, the deletion stops already stops when reaching the max size (or lower).
+  /// If zero, the deletion already stops when reaching the max size (or lower).
   int sync_server_history_max_size_in_kb(
     ffi.Pointer<OBX_sync_server> server,
     int max_in_kb,
@@ -12567,7 +12727,8 @@ class ObjectBoxC {
           >();
 
   /// \brief Closes the tree cursor, e.g. before a transaction is ending.
-  /// The cursor cannot be used afterwards (consider obx_tree_cursor_reset() if you want to keep using it).
+  /// The cursor cannot be used afterwards.
+  /// To keep using it, clear its transaction instead: see obx_tree_cursor_txn() with a NULL transaction.
   void tree_cursor_close(ffi.Pointer<OBX_tree_cursor> cursor$1) {
     return _tree_cursor_close(cursor$1);
   }
@@ -12882,7 +13043,7 @@ class ObjectBoxC {
           .asFunction<int Function(ffi.Pointer<OBX_tree_leaves_info>, int)>();
 
   /// Gets the number of currently tracked node conflicts (non-unique nodes at the same path).
-  /// This count gets resent when conflicts get consolidated.
+  /// This count gets reset when conflicts get consolidated.
   /// Only tracked if OBXTreeOptionFlags_DetectNonUniqueNodes (or OBXTreeOptionFlags_AutoConsolidateNonUniqueNodes) is
   /// set.
   int tree_node_conflict_count(ffi.Pointer<OBX_tree> tree$1) {
@@ -13011,9 +13172,38 @@ class ObjectBoxC {
             )
           >();
 
+  /// Checks if the given transaction was created as a read transaction via obx_txn_read().
+  /// Note: a read transaction nested inside a write transaction is still read-only, e.g. obx_txn_success() fails for it.
+  /// @returns false if txn is NULL (see obx_last_error_code())
+  bool txn_is_read_only(ffi.Pointer<OBX_txn> txn) {
+    return _txn_is_read_only(txn);
+  }
+
+  late final _txn_is_read_onlyPtr =
+      _lookup<ffi.NativeFunction<ffi.Bool Function(ffi.Pointer<OBX_txn>)>>(
+        'obx_txn_is_read_only',
+      );
+  late final _txn_is_read_only =
+      _txn_is_read_onlyPtr.asFunction<bool Function(ffi.Pointer<OBX_txn>)>();
+
+  /// Checks if the given transaction is a top level transaction, i.e. no other transaction of the store was active in the
+  /// current thread when it was created (see nesting in obx_txn_write() and obx_txn_read()).
+  /// Only top level transactions are relevant on the DB level, e.g. obx_txn_success() commits only top level ones.
+  /// @returns false if txn is NULL (see obx_last_error_code())
+  bool txn_is_top_level(ffi.Pointer<OBX_txn> txn) {
+    return _txn_is_top_level(txn);
+  }
+
+  late final _txn_is_top_levelPtr =
+      _lookup<ffi.NativeFunction<ffi.Bool Function(ffi.Pointer<OBX_txn>)>>(
+        'obx_txn_is_top_level',
+      );
+  late final _txn_is_top_level =
+      _txn_is_top_levelPtr.asFunction<bool Function(ffi.Pointer<OBX_txn>)>();
+
   /// Create a read transaction (read only).
   /// Transaction creation can be nested (recursive), however only the outermost transaction is relevant on the DB level.
-  /// Once you are done tithe the transaction, you must call obx_txn_close().
+  /// Once you are done with the transaction, you must call obx_txn_close().
   /// @returns NULL if the operation failed, see functions like obx_last_error_code() to get error details
   ffi.Pointer<OBX_txn> txn_read(ffi.Pointer<OBX_store> store) {
     return _txn_read(store);
@@ -13044,7 +13234,7 @@ class ObjectBoxC {
 
   /// Create a write transaction (read and write).
   /// Transaction creation can be nested (recursive), however only the outermost transaction is relevant on the DB level.
-  /// Once you are done tithe the transaction, you must call obx_txn_success() or obx_txn_close().
+  /// Once you are done with the transaction, you must call obx_txn_success() or obx_txn_close().
   /// @returns NULL if the operation failed, see functions like obx_last_error_code() to get error details; e.g. code
   /// OBX_ERROR_ILLEGAL_STATE will be set if called when inside a read transaction.
   ffi.Pointer<OBX_txn> txn_write(ffi.Pointer<OBX_store> store) {
@@ -13752,6 +13942,19 @@ sealed class OBXLogLevel {
   static const None = 10;
 }
 
+/// How a mesh node handles the census requests of other nodes (see obx_mesh_request_census()).
+sealed class OBXMeshCensusMode {
+  /// Answers requests with its diagnostics and passes them on to its other peers (default).
+  static const On = 1;
+
+  /// Does not answer (keeps its diagnostics to itself), but passes requests on and the reports of other nodes back;
+  /// so, the nodes behind it still take part.
+  static const ForwardOnly = 2;
+
+  /// Drops requests: it does not answer, and nodes that are reachable only via this node are not reached.
+  static const Off = 3;
+}
+
 /// State of a mesh sync as returned by obx_mesh_state().
 sealed class OBXMeshState {
   /// < Created but not started yet
@@ -13817,7 +14020,7 @@ sealed class OBXMeshStats {
   /// < Number of general errors
   static const generalErrors = 15;
 
-  /// < Number of peers evicted to make room for newcomers
+  /// < Number of peers evicted to make room (newcomers, switches)
   static const peersEvicted = 16;
 
   /// < Number of discoveries of our own peer ID prefix that were ignored
@@ -14160,6 +14363,10 @@ sealed class OBXSyncFlags {
 
   /// Skips invalid (put object) operations in the TX log instead of failing.
   static const SkipInvalidTxOps = 32;
+
+  /// Enables debug logging of Mesh Sync connections, e.g. discoveries, connects, disconnects and rejected peers
+  /// (logged at info level, so release builds include them too).
+  static const DebugLogMesh = 64;
 }
 
 sealed class OBXSyncObjectType {
@@ -14346,7 +14553,7 @@ sealed class OBXSyncStats {
   /// Total number of connects (u64)
   static const connects = 1;
 
-  /// Total number of succesful logins (u64)
+  /// Total number of successful logins (u64)
   static const logins = 2;
 
   /// Total number of messages received (u64)
@@ -15083,6 +15290,26 @@ final class OBX_int8_array extends ffi.Struct {
 /// The handle is owned by the sync client; it is valid as long as the sync client is not closed.
 final class OBX_mesh extends ffi.Opaque {}
 
+/// Called whenever new reports of a census arrived (see obx_mesh_request_census()), with the census so far.
+/// Called by the mesh sync thread; return quickly, as it is blocked meanwhile.
+/// Do not close the sync client (obx_sync_close()) or its store inside the listener: closing waits for the mesh sync
+/// thread to end, which is the thread calling the listener.
+/// It is not called anymore once obx_sync_close() returned. Until then, keep what it uses valid (e.g. user_data):
+/// also after removing or replacing the listener, as a call may still be in progress on the mesh sync thread.
+/// @param census_json the census as a JSON object; the same as "census" in obx_mesh_diagnostics_json(): all reports
+/// received so far ("reports": per node its diagnostics, "hops" and "roundtripMillis"), and the nodes that are
+/// known as a connected peer of some node, but did not report ("missingNodes").
+/// Valid only during the call (copy it if needed later). Meant for diagnostics only; the JSON structure may
+/// change.
+/// @param user_data the user_data given to obx_mesh_request_census()
+typedef OBX_mesh_census_listener =
+    ffi.NativeFunction<
+      ffi.Void Function(
+        ffi.Pointer<ffi.Char> census_json,
+        ffi.Pointer<ffi.Void> user_data,
+      )
+    >;
+
 /// An opaque handle to a callback-driven mesh network (a transport); see obx_mesh_network_create().
 final class OBX_mesh_network extends ffi.Opaque {}
 
@@ -15404,7 +15631,7 @@ final class OBX_sync_object extends ffi.Struct {
   @ffi.UnsignedInt()
   external int type;
 
-  /// < optional value that the application can use identify the object (may be zero)
+  /// < optional value that the application can use to identify the object (may be zero)
   @ffi.Uint64()
   external int id;
 

@@ -132,7 +132,7 @@ typedef struct OBX_sync_change_array {
 /// A single data object contained in a OBX_sync_msg_objects message.
 typedef struct OBX_sync_object {
     OBXSyncObjectType type;
-    uint64_t id;       ///< optional value that the application can use identify the object (may be zero)
+    uint64_t id;       ///< optional value that the application can use to identify the object (may be zero)
     const uint8_t* data;  ///< Pointer to object data, which is to be interpreted according to its type
     size_t size;       ///< Size of the object data (including the trailing \0 in case of OBXSyncObjectType_String)
 } OBX_sync_object;
@@ -215,6 +215,10 @@ typedef enum {
 
     /// Skips invalid (put object) operations in the TX log instead of failing.
     OBXSyncFlags_SkipInvalidTxOps = 32,
+
+    /// Enables debug logging of Mesh Sync connections, e.g. discoveries, connects, disconnects and rejected peers
+    /// (logged at info level, so release builds include them too).
+    OBXSyncFlags_DebugLogMesh = 64,
 } OBXSyncFlags;
 
 //----------------------------------------------
@@ -502,7 +506,7 @@ OBX_C_API uint32_t obx_sync_protocol_version_server(OBX_sync* sync);
 OBX_C_API OBX_sync_msg_objects_builder* obx_sync_msg_objects_builder(const uint8_t* topic, size_t topic_size);
 
 /// Adds an object to the given message (builder). There must be at least one message before sending.
-/// @param id an optional (pass 0 if you don't need it) value that the application can use identify the object
+/// @param id an optional (pass 0 if you don't need it) value that the application can use to identify the object
 OBX_C_API obx_err obx_sync_msg_objects_builder_add(OBX_sync_msg_objects_builder* message, OBXSyncObjectType type,
                                                    const uint8_t* data, size_t size, uint64_t id);
 
@@ -574,7 +578,7 @@ typedef enum {
     /// Total number of connects (u64)
     OBXSyncStats_connects = 1,
 
-    /// Total number of succesful logins (u64)
+    /// Total number of successful logins (u64)
     OBXSyncStats_logins = 2,
 
     /// Total number of messages received (u64)
@@ -653,7 +657,8 @@ OBX_C_API obx_err obx_mesh_opt_max_connection_count(OBX_mesh_options* opt, size_
 OBX_C_API obx_err obx_mesh_opt_backoff_millis(OBX_mesh_options* opt, int32_t millis);
 
 /// Sets the backoff time in milliseconds between peer evictions (default: 30000).
-/// When an incoming peer has 0 connections but we are full, we evict one existing peer to make room.
+/// When a newcomer requests a connection but we are full, we may evict one existing peer to make room
+/// (e.g. if the newcomer has no connections yet, or would connect more peers within 2 hops).
 /// This backoff prevents frequent evictions: after evicting, we wait this long before evicting again.
 OBX_C_API obx_err obx_mesh_opt_eviction_backoff_millis(OBX_mesh_options* opt, int32_t millis);
 
@@ -712,6 +717,23 @@ OBX_C_API obx_err obx_mesh_opt_tx_log_batch_max_count(OBX_mesh_options* opt, int
 
 /// Sets the maximum age in seconds of TX logs kept in the local mesh storage (default: 8 hours).
 OBX_C_API obx_err obx_mesh_opt_tx_log_max_age_seconds(OBX_mesh_options* opt, int64_t seconds);
+
+/// How a mesh node handles the census requests of other nodes (see obx_mesh_request_census()).
+typedef enum {
+    /// Answers requests with its diagnostics and passes them on to its other peers (default).
+    OBXMeshCensusMode_On = 1,
+    /// Does not answer (keeps its diagnostics to itself), but passes requests on and the reports of other nodes back;
+    /// so, the nodes behind it still take part.
+    OBXMeshCensusMode_ForwardOnly = 2,
+    /// Drops requests: it does not answer, and nodes that are reachable only via this node are not reached.
+    OBXMeshCensusMode_Off = 3,
+} OBXMeshCensusMode;
+
+/// Sets how this node handles the census requests of other nodes (default: OBXMeshCensusMode_On), e.g. to not reveal
+/// its diagnostics to the mesh: reports include the peer ID prefixes of the node and its connected peers, its clock,
+/// stats counters, and the ID, origin peer and time of its latest stored TX logs (no object data).
+/// It does not affect the node's own census requests (obx_mesh_request_census()).
+OBX_C_API obx_err obx_mesh_opt_census_mode(OBX_mesh_options* opt, OBXMeshCensusMode mode);
 
 //----------------------------------------------
 // Mesh network (custom transport)
@@ -923,6 +945,47 @@ OBX_C_API size_t obx_mesh_connected_peer_count(OBX_mesh* mesh);
 /// happens on the mesh sync thread shortly after.
 OBX_C_API obx_err obx_mesh_retry_networks(OBX_mesh* mesh);
 
+/// Gets diagnostic data of this mesh node as JSON, e.g. to find separated groups of nodes: its peer ID prefix, state,
+/// connected peers, its latest stored TX logs (their IDs; nodes with the same data have the same ones),
+/// the stats counters and the known endpoints.
+/// Meant for diagnostics only (e.g. to log or display it); the JSON structure may change.
+/// It reads from the database: inside a transaction of the calling thread, it uses that one (and thus its view of the
+/// data).
+/// @returns NULL on error; the returned string is valid until the next call of this function on the same thread.
+OBX_C_API const char* obx_mesh_diagnostics_json(OBX_mesh* mesh);
+
+/// Called whenever new reports of a census arrived (see obx_mesh_request_census()), with the census so far.
+/// Called by the mesh sync thread; return quickly, as it is blocked meanwhile.
+/// Do not close the sync client (obx_sync_close()) or its store inside the listener: closing waits for the mesh sync
+/// thread to end, which is the thread calling the listener.
+/// It is not called anymore once obx_sync_close() returned. Until then, keep what it uses valid (e.g. user_data):
+/// also after removing or replacing the listener, as a call may still be in progress on the mesh sync thread.
+/// @param census_json the census as a JSON object; the same as "census" in obx_mesh_diagnostics_json(): all reports
+///        received so far ("reports": per node its diagnostics, "hops" and "roundtripMillis"), and the nodes that are
+///        known as a connected peer of some node, but did not report ("missingNodes").
+///        Valid only during the call (copy it if needed later). Meant for diagnostics only; the JSON structure may
+///        change.
+/// @param user_data the user_data given to obx_mesh_request_census()
+typedef void OBX_mesh_census_listener(const char* census_json, void* user_data);
+
+/// Starts a census: asks all reachable mesh nodes (also via other nodes) for their diagnostics, e.g. to find separated
+/// groups of nodes. Their reports arrive asynchronously, one by one; there is no "end" of a census, as the nodes are
+/// not known in advance. Nodes may be missing, e.g. if a connection dropped on the way back; such results are partial.
+/// Thread-safe; the request is sent from the mesh sync thread shortly after. If the last census started less than
+/// 10 seconds ago, no new one is started (the listener is set nevertheless): the other nodes drop too frequent
+/// requests of a node.
+/// @param listener optional (may be NULL): called whenever new reports arrived, each time with the census so far
+///        (so it may be called several times). It replaces the listener of the previous call (NULL: none) and is
+///        used until the next call or obx_mesh_census_listener_remove().
+///        In any case, obx_mesh_diagnostics_json() also has the census so far ("census").
+/// @param user_data passed to the listener as is, e.g. to relate a call to your own context (may be NULL)
+OBX_C_API obx_err obx_mesh_request_census(OBX_mesh* mesh, OBX_mesh_census_listener* listener, void* user_data);
+
+/// Removes the listener given to obx_mesh_request_census() (if any); the census itself continues.
+/// Thread-safe. Note: a call of the listener may still be in progress on the mesh sync thread when this returns; so
+/// do not free what it uses (e.g. user_data) before obx_sync_close().
+OBX_C_API obx_err obx_mesh_census_listener_remove(OBX_mesh* mesh);
+
 //----------------------------------------------
 // Mesh Sync Stats
 //----------------------------------------------
@@ -944,7 +1007,7 @@ typedef enum {
     OBXMeshStats_txLogsApplied = 13,           ///< Number of TX logs applied to the local DB
     OBXMeshStats_protocolErrors = 14,          ///< Number of protocol errors
     OBXMeshStats_generalErrors = 15,           ///< Number of general errors
-    OBXMeshStats_peersEvicted = 16,            ///< Number of peers evicted to make room for newcomers
+    OBXMeshStats_peersEvicted = 16,            ///< Number of peers evicted to make room (newcomers, switches)
     OBXMeshStats_selfDiscoveriesIgnored = 17,  ///< Number of discoveries of our own peer ID prefix that were ignored
     OBXMeshStats_incompatiblePeers = 18,       ///< Number of peers rejected due to incompatible protocol version
     OBXMeshStats_txSentToServerReceived = 19,  ///< Number of TX IDs received in "sent to server" messages
@@ -1022,7 +1085,7 @@ OBX_C_API obx_err obx_sync_server_worker_threads(OBX_sync_server* server, int th
 /// @param max_in_kb Once this maximum size is reached, old history entries are deleted (default 0: no limit).
 /// @param target_in_kb If this value is non-zero, the deletion of old history entries is extended until reaching this
 ///                     target (lower than the maximum) allowing deletion "batching", which may be more efficient.
-///                     If zero, the deletion stops already stops when reaching the max size (or lower).
+///                     If zero, the deletion already stops when reaching the max size (or lower).
 OBX_C_API obx_err obx_sync_server_history_max_size_in_kb(OBX_sync_server* server, uint64_t max_in_kb,
                                                          uint64_t target_in_kb);
 
@@ -1510,8 +1573,8 @@ OBX_C_API obx_err obx_custom_msg_client_trigger_reconnect(uint64_t client_id);
 OBX_C_API int64_t obx_sync_clock_timestamp(uint64_t sync_clock_value);
 
 /// Gets the corrected timestamp (milliseconds since epoch) from the given sync clock value.
-/// Like obx_cync_clock_timestamp(), but applies any time correction if present in the sync clock value.
-/// However, for most cases, it will return the same value as obx_cync_clock_timestamp().
+/// Like obx_sync_clock_timestamp(), but applies any time correction if present in the sync clock value.
+/// However, for most cases, it will return the same value as obx_sync_clock_timestamp().
 OBX_C_API int64_t obx_sync_clock_timestamp_corrected(uint64_t sync_clock_value);
 
 // NOLINTEND(modernize-use-using)

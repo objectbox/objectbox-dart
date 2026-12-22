@@ -21,17 +21,17 @@ for the binding update script (see below) and
 for Flutter (`flutter_libs` and `sync_flutter_libs` plugins) on Linux and Windows:
 
 ```bash
-./tool/set-c-version.sh 6.0.0-rc
+./tool/set-c-version.sh 6.0.0-rc2
 ```
 
 ```text
-* Update ObjectBox database for Flutter Linux/Windows, Dart Native apps to [6.0.0-rc-2026-11-13](https://github.com/objectbox/objectbox-c/releases/tag/v6.0.0-rc).
+* Update ObjectBox database for Flutter Linux/Windows, Dart Native apps to [6.0.0-rc2-2026-12-20](https://github.com/objectbox/objectbox-c/releases/tag/v6.0.0-rc2).
 ```
 
 ```text
-Update C library [6.0.0-beta2 -> 6.0.0-rc]
+Update C library [6.0.0-rc -> 6.0.0-rc2]
 
-Includes database version 6.0.0-rc-2026-11-13
+Includes database version 6.0.0-rc2-2026-12-20
 ```
 
 ### Android
@@ -52,18 +52,18 @@ The Flutter Sync plugin also uses the Android mesh sync artifact:
 To change to a different version:
 
 ```bash
-./tool/set-android-version.sh 6.0.0-rc
+./tool/set-android-version.sh 6.0.0-rc.2
 ```
 
 ```text
-* Update ObjectBox database for Flutter Android apps to `6.0.0-rc-2026-11-13`.  
-  If your project is [using Admin](https://docs.objectbox.io/data-browser#admin-for-android), make sure to update to `io.objectbox:objectbox-android-db-admin:6.0.0-beta3` in `android/app/build.gradle.kts` or `android/app/build.gradle`.
+* Update ObjectBox database for Flutter Android apps to `6.0.0-rc2-2026-12-20`.  
+  If your project is [using Admin](https://docs.objectbox.io/data-browser#admin-for-android), make sure to update to `io.objectbox:objectbox-android-db-admin:6.0.0-rc.2` in `android/app/build.gradle.kts` or `android/app/build.gradle`.
 ```
 
 ```text
-Update Android library [6.0.0-beta3 -> 6.0.0-rc]
+Update Android library [6.0.0-rc -> 6.0.0-rc.2]
 
-Includes C API 6.0.0 and database 6.0.0-rc-2026-11-13
+Includes C API 6.0.0 and database 6.0.0-rc2-2026-12-20
 ```
 
 Note: the embedded C API and ObjectBox version can be looked up
@@ -79,19 +79,20 @@ For the Flutter plugins on iOS/macOS.
 
 [View CocoaPod releases](https://github.com/objectbox/objectbox-swift/releases)
 
+Pass the Swift Package version tag and the commit it points to:
+
 ```bash
-./tool/set-swift-version.sh 6.0.0-rc
+./tool/set-swift-version.sh 6.0.0-rc.2 8c87a178b847bc2b076528483afc59d5167f1934
 ```
 
 ```text
-* Update ObjectBox database for Flutter iOS/macOS apps to `6.0.0-rc-2026-11-13`.
-  For existing projects still using CocoaPods, run `pod repo update` and `pod update ObjectBox` in the `ios` or `macos` directories.
+* Update ObjectBox database for Flutter iOS/macOS apps using Swift Package Manager to `6.0.0-rc2-2026-12-20`.
 ```
 
 ```text
-Update ObjectBox Swift Package, CocoaPod [5.3.0 -> 6.0.0-rc]
+Update ObjectBox Swift Package [6.0.0-rc -> 6.0.0-rc.2]
 
-Includes C API 6.0.0 and database 6.0.0-rc-2026-11-13
+Includes C API 6.0.0 and database 6.0.0-rc2-2026-12-20
 ```
 
 Note: the embedded C API and ObjectBox version can be looked up 
@@ -128,5 +129,5 @@ Then manually:
 - Commit as
 
 ```text
-Update C API [5.3.1 -> 5.3.2]
+Update C API (headers from C release 6.0.0-rc2)
 ```

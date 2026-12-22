@@ -98,14 +98,16 @@ ObjectBoxC? _tryObjectBoxLibFile() {
 // libraries.
 // Library                              | C API | Database
 // -------------------------------------|-------|----------------------
-// C library 6.0.0-rc                   | 6.0.0 | 6.0.0-rc-2026-11-13
-// objectbox-android 6.0.0-rc           | 6.0.0 | 6.0.0-rc-2026-11-13
+// C library 6.0.0-rc2                  | 6.0.0 | 6.0.0-rc2-2026-12-20
+// objectbox-android 6.0.0-rc.2         | 6.0.0 | 6.0.0-rc2-2026-12-20
 // ObjectBox CocoaPod 6.0.0-rc          | 6.0.0 | 6.0.0-rc-2026-11-13
-// ObjectBox Swift Package 6.0.0-rc     | 6.0.0 | 6.0.0-rc-2026-11-13
+// ObjectBox Swift Package 6.0.0-rc.2   | 6.0.0 | 6.0.0-rc2-2026-12-20
 var _obxCminMajor = 6;
 var _obxCminMinor = 0;
 var _obxCminPatch = 0;
 // Require minimum database version guaranteeing actual C API availability.
+// Not using any APIs added with 6.0.0-rc2, yet. So require 6.0.0-rc-2026-11-13
+// as the CocoaPod won't receive an update to a later version.
 var _obxDatabaseMinVersion = "6.0.0-rc-2026-11-13";
 
 bool _isSupportedVersion(ObjectBoxC obxc) {
