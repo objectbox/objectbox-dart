@@ -59,9 +59,8 @@ class _MyHomePageState extends State<MyHomePage> {
       icon: const Icon(Icons.add),
       heroTag: null,
       onPressed: () {
-        Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (context) => const TaskInput()));
+        Navigator.of(context)
+            .push(MaterialPageRoute(builder: (context) => const TaskInput()));
       },
     ),
   );
