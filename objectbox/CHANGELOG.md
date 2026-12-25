@@ -55,6 +55,7 @@ configurations {
 * Generator: fix removing an entity that has a standalone relation (`ToMany`) breaking all subsequent builds with "lastRelationId ... does not match any standalone relation" if that relation was the most recently added one. Relation and index UIDs of a removed entity are now correctly retired in `objectbox-model.json`.
 * Generator: `@ExternalType` types `uuidString`, `uuidV4` and `uuidV4String` (used for MongoDB data mapping) are now actually supported.
 * Generator: flex properties with a list of maps with non-null values (`List<Map<String, Object>>`) are properly ignored, reading them was never supported. Use a map with nullable values instead (`List<Map<String, Object?>>`, preferably `List<Map<String, Object?>?>`).
+* Generator: fix `strict_raw_type` warning in `objectbox.g.dart` if the `strict-raw-types` analyzer option is enabled. To apply this, re-run the generator with `dart run build_runner build`. [#792](https://github.com/objectbox/objectbox-dart/issues/792)
 * `Store.attach` actually throws when trying to attach again to the same store in the same isolate. Now is a good time to check your code closes the store before an isolate exits or before attaching to or opening it again.
 * `Store.fromReference` is deprecated, please migrate to `Store.attach`.
 * **Breaking change:** remove the deprecated `Box.putQueuedAwaitResult`. Use `putAsync` (supports relations) or, for a large number of parallel calls, `putQueued`.
