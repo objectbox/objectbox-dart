@@ -10,6 +10,9 @@ You should add this package as a dependency when using [ObjectBox](https://pub.d
 See package [objectbox](https://pub.dev/packages/objectbox) for more details and
 information how to use it.
 
+To build a Linux or Windows app without network access, see
+[Offline builds for Linux and Windows](https://github.com/objectbox/objectbox-dart/tree/main/flutter_libs#offline-builds-for-linux-and-windows).
+
 ## Mesh Sync
 
 To use [Mesh Sync](https://sync.objectbox.io/mesh-sync) (peer-to-peer) in a Flutter Android, iOS
