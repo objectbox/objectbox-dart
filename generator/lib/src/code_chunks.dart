@@ -55,7 +55,7 @@ class CodeChunks {
     $obxInt.ModelDefinition getObjectBoxModel() {
       ${defineModel(model)}
 
-      final bindings = <Type, $obxInt.EntityDefinition>{
+      final bindings = <Type, $obxInt.EntityDefinition<dynamic>>{
         ${model.entities.mapIndexed((i, entity) => "${entity.name}: ${entityBinding(i, entity)}").join(",\n")}
       };
 

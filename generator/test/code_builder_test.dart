@@ -1433,6 +1433,14 @@ void main() {
     });
   });
 
+  test('generated bindings map has explicit type arguments', () {
+    final code = CodeChunks.objectboxDart(ModelInfo.empty(), [], null);
+    expect(
+      code,
+      contains('final bindings = <Type, obx_int.EntityDefinition<dynamic>>{'),
+    );
+  });
+
   group('ObjectBox Flutter dependency', () {
     String generate(List<String> dependencies) {
       final pubspec = Pubspec(
