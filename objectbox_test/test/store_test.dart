@@ -7,6 +7,7 @@ import 'package:objectbox/src/store.dart';
 import 'package:test/test.dart';
 
 import 'entity.dart';
+import 'entity_sync.dart';
 import 'objectbox.g.dart';
 import 'test_env.dart';
 
@@ -430,6 +431,16 @@ void main() {
           ),
         ),
       );
+      expect(
+        () => store.removeAll(),
+        throwsA(
+          isStateError.having(
+            (e) => e.message,
+            'message',
+            contains('read only'),
+          ),
+        ),
+      );
     } finally {
       store.close();
       dir.deleteSync(recursive: true);
@@ -743,6 +754,192 @@ void main() {
       expect(e, predicate((ArgumentError e) => e.message == 'Return me'));
     }
   });
+
+  group(
+    'removeAll',
+    () {
+      late TestEnv env;
+      late Store store;
+
+      // The test model has sync-enabled types, to change those a started sync
+      // client is required (but no server).
+      SyncClient startSyncClient() =>
+          SyncClient(store, ['ws://127.0.0.1:1'], [SyncCredentials.none()])
+            ..start();
+
+      List<int> counts() => [
+        store.box<TestEntity>().count(),
+        store.box<RelatedEntityA>().count(),
+        store.box<TestEntityNonRel>().count(),
+      ];
+
+      /// Puts 1 [TestEntity] related to 3 [RelatedEntityA], and 2
+      /// [TestEntityNonRel].
+      void putObjects() {
+        final source = TestEntity(tString: 'source');
+        source.relA.target = RelatedEntityA(tInt: 1);
+        source.relManyA.addAll([
+          RelatedEntityA(tInt: 2),
+          RelatedEntityA(tInt: 3),
+        ]);
+        store.box<TestEntity>().put(source);
+        store.box<TestEntityNonRel>().putMany([
+          TestEntityNonRel.filled(id: 0),
+          TestEntityNonRel.filled(id: 0),
+        ]);
+        expect(counts(), [1, 3, 2]);
+      }
+
+      setUp(() {
+        env = TestEnv('store-remove-all');
+        store = env.store;
+      });
+      tearDown(() => env.closeAndDelete());
+
+      test('removes objects of all types', () {
+        startSyncClient();
+        expect(store.removeAll(), 0);
+
+        putObjects();
+        store.box<TestEntitySynced>().put(TestEntitySynced(value: 1));
+
+        expect(store.removeAll(), 7);
+        expect(counts(), [0, 0, 0]);
+        expect(store.box<TestEntitySynced>().count(), 0);
+      });
+
+      test('removes relations, does not re-use IDs', () {
+        startSyncClient();
+        putObjects();
+        store.removeAll();
+
+        final targetBox = store.box<RelatedEntityA>();
+        expect(targetBox.put(RelatedEntityA()), 4);
+
+        // Relations would show again if there are objects with the same IDs.
+        targetBox.putMany([
+          for (var id = 1; id <= 3; id++) RelatedEntityA(id: id),
+        ]);
+        store.box<TestEntity>().put(TestEntity(tString: 'same ID')..id = 1);
+        expect(store.box<TestEntity>().get(1)!.relManyA, isEmpty);
+        expect(targetBox.getAll().expand((a) => a.testEntities), isEmpty);
+      });
+
+      test('inside a write transaction', () {
+        startSyncClient();
+        putObjects();
+
+        expect(
+          () => store.runInTransaction(TxMode.write, () {
+            expect(store.removeAll(), 6);
+            expect(counts(), [0, 0, 0]);
+            if (store.box<TestEntity>().isEmpty()) throw 'abort';
+          }),
+          throwsA('abort'),
+        );
+        expect(counts(), [1, 3, 2]);
+
+        store.runInTransaction(TxMode.write, () {
+          store.removeAll();
+          store.box<TestEntityNonRel>().put(TestEntityNonRel.filled(id: 0));
+        });
+        expect(counts(), [0, 0, 1]);
+      });
+
+      test('removes nothing if it fails', () {
+        startSyncClient();
+        putObjects();
+
+        // Fails after all other types, as it is last and not in the database.
+        final model = store.configuration().modelDefinition.model;
+        final unknown = model.createEntity('Unknown');
+        // The generated code uses the same list for all model instances.
+        addTearDown(() => model.entities.remove(unknown));
+        expect(() => store.removeAll(), throwsArgumentError);
+        expect(counts(), [1, 3, 2]);
+      });
+
+      test('notifies observers once', () async {
+        startSyncClient();
+        putObjects();
+
+        final changes = <List<Type>>[];
+        final queryCounts = <int>[];
+        final subscriptions = [
+          store.entityChanges.listen(changes.add),
+          store.box<TestEntity>().query().watch().listen(
+            (query) => queryCounts.add(query.count()),
+          ),
+        ];
+        await yieldExecution();
+
+        store.removeAll();
+        final stopwatch = Stopwatch()..start();
+        while ((changes.isEmpty || queryCounts.isEmpty) &&
+            stopwatch.elapsed < const Duration(seconds: 10)) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+        // Wait a little longer to detect additional events
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        expect(changes, hasLength(1));
+        expect(changes[0], containsAll([TestEntity, RelatedEntityA]));
+        expect(queryCounts, [0]);
+
+        for (var subscription in subscriptions) {
+          await subscription.cancel();
+        }
+      });
+
+      test('throws if writing is not possible', () {
+        startSyncClient();
+        expect(
+          () => store.runInTransaction(TxMode.read, () => store.removeAll()),
+          throwsStateError,
+        );
+
+        env.closeAndDelete();
+        expect(
+          () => store.removeAll(),
+          throwsA(
+            isStateError.having((e) => e.message, 'message', 'Store is closed'),
+          ),
+        );
+      });
+
+      test('fails without started sync client', () {
+        putObjects();
+        expect(
+          () => store.removeAll(),
+          throwsA(
+            isStateError.having(
+              (e) => e.message,
+              'message',
+              contains('sync has not been activated'),
+            ),
+          ),
+        );
+        expect(counts(), [1, 3, 2]);
+      });
+
+      test('queues removals for sync', () {
+        final client = startSyncClient();
+        store.box<TestEntitySynced>().put(TestEntitySynced(value: 1));
+        store.box<TestEntityNonRel>().put(TestEntityNonRel.filled(id: 0));
+        expect(client.outgoingMessageCount(), 1);
+
+        expect(store.removeAll(), 2);
+        expect(client.outgoingMessageCount(), 2);
+
+        // Nothing to remove, so nothing to sync
+        expect(store.removeAll(), 0);
+        expect(client.outgoingMessageCount(), 2);
+      });
+    },
+    skip:
+        Sync.isAvailable()
+            ? null
+            : 'Sync is not available in the loaded database library',
+  );
 }
 
 Future<String> _readStringAndRemove(Store store, int id) async {

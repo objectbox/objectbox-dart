@@ -1002,6 +1002,45 @@ class Store implements Finalizable {
     return binding as EntityDefinition<T>;
   }
 
+  /// Removes (deletes) all objects of all types, like [Box.removeAll] does for
+  /// a single type. Returns the number of removed objects.
+  ///
+  /// This uses a single write transaction: if removing any object fails, this
+  /// throws and no objects are removed. Relations of the removed objects are
+  /// removed as well. IDs of removed objects are not re-used for new objects
+  /// until the store is re-opened.
+  ///
+  /// Removing many objects can take a while, which blocks the calling isolate.
+  /// To avoid this, call it using [runAsync].
+  ///
+  /// The database file does not become smaller, the freed space is re-used for
+  /// new objects. To reclaim the space, [close] the store and delete the
+  /// database using [removeDbFiles] instead.
+  ///
+  /// If there are sync-enabled types, this throws [StateError] unless a
+  /// [SyncClient] was started (and not closed) for this store. Caution: like
+  /// other changes, the removals of synced objects are synced to the server
+  /// (and thus to other clients).
+  int removeAll() {
+    final removedItems = malloc<Uint64>();
+    try {
+      return runInTransaction(TxMode.write, () {
+        var removedCount = 0;
+        for (final entity in configuration().modelDefinition.model.entities) {
+          final cBox = checkObxPtr(
+            C.box(_cStore, entity.id.id),
+            'failed to create box',
+          );
+          checkObx(C.box_remove_all(cBox, removedItems));
+          removedCount += removedItems.value;
+        }
+        return removedCount;
+      });
+    } finally {
+      malloc.free(removedItems);
+    }
+  }
+
   /// Executes a given function inside a transaction. Returns [fn]'s result.
   /// Aborts a transaction and rethrows on exception if [fn] is asynchronous.
   ///

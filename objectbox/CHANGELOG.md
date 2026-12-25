@@ -85,6 +85,7 @@ configurations {
 * `Store.entityChanges` closes its receive port if creating the observer fails or while there are no listeners, no longer preventing an isolate from exiting.
 * Add store options to open a store in read-only mode (`readOnly`), to use the previous data snapshot for data recovery (`usePreviousCommit`, check with `Store.openedWithPreviousCommit`) and to validate the database when opening it (`validateOnOpenPageLimit`, `validateOnOpenPagesFlags` and `validateOnOpenKv`).
 * Add `Store.dbSize` and `Store.dbSizeOnDisk` to get the size of the database of an open store (also works for an in-memory database) and `Store.prepareToClose` to start an orderly shutdown in stages.
+* Add `Store.removeAll()` to remove all objects of all types in a single transaction. [#299](https://github.com/objectbox/objectbox-dart/issues/299)
 * Add static `Store.logLevel` to change (or get) the runtime log level of ObjectBox internals, e.g. to debug issues.
 * The `install.sh` script no longer asks to install the database library in a global directory.
 * Flex properties: putting a large map or list that exceeds the default buffer size of 2048 bytes no longer fails. [#786](https://github.com/objectbox/objectbox-dart/issues/786)
