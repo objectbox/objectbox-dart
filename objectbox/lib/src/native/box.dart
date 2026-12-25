@@ -165,13 +165,30 @@ class Box<T> {
   /// relations. Use this when a large number of puts needs to be performed in
   /// parallel (e.g. this is called many times) for better performance.
   ///
-  /// To wait on the completion of submitted operations, use
-  /// [Store.awaitQueueSubmitted] or [Store.awaitQueueCompletion].
+  /// If all objects are already available, for example to import initial data,
+  /// use [putMany] instead: it puts either all or none of them, throws if one
+  /// can't be put and supports relations.
+  ///
+  /// The queue is for objects that become available one by one: this typically
+  /// returns without waiting for the disk and objects queued in quick succession
+  /// are put in batches, each in its own transaction. This is much faster than
+  /// calling [put] for each object outside of a transaction. Queued objects are
+  /// never part of a surrounding [Store.runInTransaction].
+  ///
+  /// A new ID is returned and set on the [object] right away, but the object can
+  /// only be read once the queue has put it. To wait for this, use
+  /// [Store.awaitQueueSubmitted] (waits for objects queued so far) or
+  /// [Store.awaitQueueCompletion] (waits until the queue becomes empty, which may
+  /// include objects queued in the meantime). Both block the current isolate.
+  /// Wait before closing the store, otherwise objects still in the queue may be
+  /// lost.
   ///
   /// The actual database put operation may fail even if this returned
   /// normally (and even if a new ID for a new object was returned), for example
-  /// due to a unique constraint violation. So do not rely on the object being
-  /// put or add checks as necessary.
+  /// due to a unique constraint violation. Other queued objects are still put.
+  /// The failure is not reported, also not by the methods to wait on the queue.
+  /// So do not rely on the object being put or add checks as necessary (e.g.
+  /// wait, then [get] the object and check it is not null or the old version).
   ///
   /// In extreme scenarios (e.g. having hundreds of thousands of async operations
   /// per second, not of concern for typical apps), this may fail as internal
@@ -242,7 +259,10 @@ class Box<T> {
   ///
   /// All objects are put in a single transaction (similar to using
   /// [Store.runInTransaction]), making this faster than calling [put] multiple
-  /// times.
+  /// times. If an object can't be put, this throws and none of them are put.
+  ///
+  /// If the objects become available one by one and can't be collected in a list
+  /// first, see [putQueued].
   ///
   /// Returns the IDs of all put objects.
   List<int> putMany(List<T> objects, {PutMode mode = PutMode.put}) {
