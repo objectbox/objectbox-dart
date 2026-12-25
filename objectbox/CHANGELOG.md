@@ -42,6 +42,7 @@ configurations {
   * Remove `loadObjectBoxLibraryAndroidCompat` for Android 6 (API 23), which was used in `objectbox.g.dart`.
   * Depend on new database-only artifacts for Android (`objectbox-android-db`, `objectbox-sync-android-db`).
   * No longer print FetchContent deprecation warnings. [#701](https://github.com/objectbox/objectbox-dart/issues/701)
+  * Document [how to build Linux and Windows apps offline](https://github.com/objectbox/objectbox-dart/tree/main/flutter_libs#offline-builds-for-linux-and-windows). [#706](https://github.com/objectbox/objectbox-dart/issues/706)
 * The `objectbox` package:
   * Requires at least Dart SDK 3.7.
   * No longer depends on the `flat_buffers` package. It and the generated `objectbox.g.dart` now use an internal copy instead.
