@@ -733,6 +733,12 @@ class Store implements Finalizable {
   /// Returns if an open store (i.e. opened before and not yet closed) was found
   /// for the given [directoryPath].
   ///
+  /// This checks the whole process: it returns true if the store is open in any
+  /// isolate, not just the current one. If the current isolate already has an
+  /// open store for [directoryPath], re-use that instance: [Store.attach] would
+  /// throw. Only attach if the store is open in other isolates, but not in the
+  /// current one.
+  ///
   /// For Flutter apps, the default [directoryPath] can be obtained with
   /// `(await defaultStoreDirectory()).path` from `objectbox_flutter_libs`
   /// (or `objectbox_sync_flutter_libs`).
