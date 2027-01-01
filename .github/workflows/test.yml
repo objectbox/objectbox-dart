@@ -36,7 +36,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Prefer running on Ubuntu over Dart Docker image
-      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
         with:
           sdk: ${{ env.DART_VERSION }}
       - name: Integration test
@@ -73,7 +73,7 @@ jobs:
           - 3.7.3 # Use latest bugfix release to get tooling fixes
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
         with:
           sdk: ${{ matrix.sdk }}
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -130,7 +130,7 @@ jobs:
       - if: ${{ startsWith(matrix.os, 'ubuntu') }}
         # Cache Gradle distribution and dependencies downloaded by the Android build (only built on
         # Linux). Only writes the cache on the default branch, other branches restore only.
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           add-job-summary: on-failure
       - if: ${{ startsWith(matrix.os, 'ubuntu') }}
@@ -180,7 +180,7 @@ jobs:
       - if: runner.os == 'Linux'
         # Cache Gradle distribution and dependencies downloaded by the Android build (only built on
         # Linux). Only writes the cache on the default branch, other branches restore only.
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           add-job-summary: on-failure
       - run: flutter doctor -v
